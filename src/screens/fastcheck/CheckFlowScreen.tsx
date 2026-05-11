@@ -1,11 +1,9 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useTheme } from '../../theme';
-import { Spacing, CornerRadius } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
-import { TextButton } from '../../components/buttons/TextButton';
+import { Chip, Button } from 'react-native-paper';
+import { useAppTheme, Spacing } from '../../theme';
 import { useTriageStore } from '../../stores/useTriageStore';
 import { FastCheckStackParamList } from '../../types/navigation';
 import { FaceCheckScreen } from './FaceCheckScreen';
@@ -17,7 +15,7 @@ import { PermissionCheckScreen } from './PermissionCheckScreen';
 type Props = NativeStackScreenProps<FastCheckStackParamList, 'CheckFlow'>;
 
 export function CheckFlowScreen({ navigation, route }: Props) {
-  const { colors } = useTheme();
+  const theme = useAppTheme();
   const isPracticeMode = route.params?.isPracticeMode ?? false;
   const { currentStep, startSession } = useTriageStore();
 
@@ -41,18 +39,25 @@ export function CheckFlowScreen({ navigation, route }: Props) {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
       {isPracticeMode && currentStep !== 'result' && (
-        <View style={[styles.badge, { backgroundColor: colors.warning + '20' }]}>
-          <Text style={[Typography.caption, { color: colors.warning, fontWeight: '600' }]}>
+        <View style={styles.badgeRow}>
+          <Chip
+            icon="school"
+            compact
+            style={{ backgroundColor: theme.custom.warningContainer }}
+            textStyle={{ color: theme.custom.onWarningContainer, fontWeight: '600' }}
+          >
             PRACTICE MODE
-          </Text>
+          </Chip>
         </View>
       )}
       {renderStep()}
       {currentStep !== 'result' && (
         <View style={styles.cancelRow}>
-          <TextButton title="Cancel" onPress={() => navigation.goBack()} />
+          <Button mode="text" onPress={() => navigation.goBack()}>
+            Cancel
+          </Button>
         </View>
       )}
     </SafeAreaView>
@@ -60,18 +65,7 @@ export function CheckFlowScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  badge: {
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 4,
-    borderRadius: CornerRadius.xl,
-    marginTop: Spacing.xs,
-  },
-  cancelRow: {
-    alignItems: 'center',
-    paddingBottom: Spacing.md,
-  },
+  container: { flex: 1 },
+  badgeRow: { alignItems: 'center', marginTop: Spacing.xs },
+  cancelRow: { alignItems: 'center', paddingBottom: Spacing.md },
 });

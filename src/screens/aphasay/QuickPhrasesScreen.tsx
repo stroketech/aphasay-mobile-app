@@ -1,24 +1,24 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useTheme } from '../../theme';
-import { Spacing, CornerRadius } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
-import { ElevatedCard } from '../../components/cards/ElevatedCard';
-import { PrimaryButton } from '../../components/buttons/PrimaryButton';
+import { Text, Chip, FAB, List, Snackbar, ActivityIndicator } from 'react-native-paper';
+import { useAppTheme, Spacing } from '../../theme';
+import { useProfileStore } from '../../stores/useProfileStore';
+import { speakText } from '../../services/ai/aiPipeline';
+import { selection, impactLight } from '../../services/device/haptics';
 import { PhraseCategory } from '../../types/models';
 import { AphaSayStackParamList } from '../../types/navigation';
 
 type Props = NativeStackScreenProps<AphaSayStackParamList, 'QuickPhrases'>;
 
-const CATEGORIES = [
-  { key: PhraseCategory.Greetings, label: 'Greetings', icon: '👋' },
-  { key: PhraseCategory.BasicNeeds, label: 'Basic Needs', icon: '🏠' },
-  { key: PhraseCategory.Medical, label: 'Medical', icon: '🏥' },
-  { key: PhraseCategory.Emotions, label: 'Emotions', icon: '💛' },
-  { key: PhraseCategory.DailyActivities, label: 'Daily Activities', icon: '📅' },
-  { key: PhraseCategory.Social, label: 'Social', icon: '👥' },
-  { key: PhraseCategory.Emergency, label: 'Emergency', icon: '🚨' },
+const CATEGORIES: { key: PhraseCategory; label: string; icon: string }[] = [
+  { key: PhraseCategory.Greetings, label: 'Greetings', icon: 'hand-wave' },
+  { key: PhraseCategory.BasicNeeds, label: 'Basic Needs', icon: 'home-heart' },
+  { key: PhraseCategory.Medical, label: 'Medical', icon: 'medical-bag' },
+  { key: PhraseCategory.Emotions, label: 'Emotions', icon: 'heart' },
+  { key: PhraseCategory.DailyActivities, label: 'Daily Activities', icon: 'calendar-today' },
+  { key: PhraseCategory.Social, label: 'Social', icon: 'account-group' },
+  { key: PhraseCategory.Emergency, label: 'Emergency', icon: 'alert-octagon' },
 ];
 
 const DEFAULT_PHRASES: Record<string, string[]> = {
@@ -30,75 +30,116 @@ const DEFAULT_PHRASES: Record<string, string[]> = {
 };
 
 export function QuickPhrasesScreen({ navigation }: Props) {
-  const { colors } = useTheme();
+  const theme = useAppTheme();
+  const profile = useProfileStore((s) => s.profile);
+  const [speakingPhrase, setSpeakingPhrase] = useState<string | null>(null);
+  const [snackbar, setSnackbar] = useState<string | null>(null);
 
-  const handlePhrasePress = (phrase: string) => {
-    // In production: speak via TTS
+  const handlePhrasePress = async (phrase: string) => {
+    if (speakingPhrase) return;
+    setSpeakingPhrase(phrase);
+    impactLight();
+    try {
+      await speakText(
+        phrase,
+        profile?.voiceCloneId,
+        profile?.communicationPreferences.preferredVoice ?? 'nova',
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not play audio';
+      setSnackbar(msg);
+    } finally {
+      setSpeakingPhrase(null);
+    }
   };
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.background }}
-      contentContainerStyle={styles.content}
-    >
-      {CATEGORIES.map((cat) => {
-        const phrases = DEFAULT_PHRASES[cat.key] ?? [];
-        if (phrases.length === 0) return null;
-
-        return (
-          <View key={cat.key} style={styles.section}>
-            <View style={styles.catHeader}>
-              <Text style={{ fontSize: 24 }}>{cat.icon}</Text>
-              <Text style={[Typography.sectionTitle, { color: colors.text }]}>{cat.label}</Text>
+    <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text
+          variant="bodyMedium"
+          style={{ color: theme.colors.onSurfaceVariant, marginBottom: Spacing.sm }}
+        >
+          Tap a phrase to speak it aloud. Use the “+” button to save your own.
+        </Text>
+        {CATEGORIES.map((cat) => {
+          const phrases = DEFAULT_PHRASES[cat.key] ?? [];
+          if (phrases.length === 0) return null;
+          const isEmergency = cat.key === PhraseCategory.Emergency;
+          return (
+            <View key={cat.key} style={styles.section}>
+              <List.Subheader>
+                <Text variant="titleMedium">{cat.label}</Text>
+              </List.Subheader>
+              <View style={styles.phrases}>
+                {phrases.map((phrase) => {
+                  const isSpeaking = speakingPhrase === phrase;
+                  return (
+                    <Chip
+                      key={phrase}
+                      icon={
+                        isSpeaking
+                          ? () => <ActivityIndicator size={16} />
+                          : cat.icon
+                      }
+                      mode={isEmergency ? 'flat' : 'outlined'}
+                      style={
+                        isEmergency
+                          ? { backgroundColor: theme.colors.errorContainer }
+                          : undefined
+                      }
+                      textStyle={
+                        isEmergency ? { color: theme.colors.onErrorContainer } : undefined
+                      }
+                      disabled={!!speakingPhrase && !isSpeaking}
+                      onPress={() => {
+                        selection();
+                        void handlePhrasePress(phrase);
+                      }}
+                    >
+                      {phrase}
+                    </Chip>
+                  );
+                })}
+              </View>
             </View>
-            <View style={styles.phrases}>
-              {phrases.map((phrase) => (
-                <TouchableOpacity
-                  key={phrase}
-                  style={[styles.phraseChip, { backgroundColor: colors.primary + '15', borderColor: colors.primary + '30' }]}
-                  onPress={() => handlePhrasePress(phrase)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[Typography.bodyText, { color: colors.primary }]}>{phrase}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        );
-      })}
-
-      <PrimaryButton
-        title="Add Custom Phrase"
+          );
+        })}
+      </ScrollView>
+      <FAB
+        icon="plus"
+        label="Add Phrase"
         onPress={() => navigation.navigate('QuickPhraseEditor', {})}
-        style={{ marginTop: Spacing.lg }}
+        style={styles.fab}
       />
-    </ScrollView>
+      <Snackbar
+        visible={!!snackbar}
+        onDismiss={() => setSnackbar(null)}
+        duration={3000}
+      >
+        {snackbar ?? ''}
+      </Snackbar>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   content: {
     padding: Spacing.md,
-    paddingBottom: Spacing.xxl,
+    paddingBottom: 100,
   },
   section: {
-    marginBottom: Spacing.lg,
-  },
-  catHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    marginBottom: Spacing.sm,
+    marginBottom: Spacing.md,
   },
   phrases: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.xs,
-  },
-  phraseChip: {
     paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.sm,
-    borderRadius: CornerRadius.xl,
-    borderWidth: 1,
+  },
+  fab: {
+    position: 'absolute',
+    right: Spacing.md,
+    bottom: Spacing.md,
   },
 });

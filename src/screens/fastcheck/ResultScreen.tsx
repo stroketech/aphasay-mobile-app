@@ -1,17 +1,22 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useTheme } from '../../theme';
-import { Spacing, CornerRadius } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
+import {
+  Text,
+  Card,
+  Avatar,
+  Button,
+  List,
+  Banner,
+} from 'react-native-paper';
+import { useAppTheme, Spacing, CornerRadius } from '../../theme';
 import { EmergencyButton } from '../../components/buttons/EmergencyButton';
-import { PrimaryButton } from '../../components/buttons/PrimaryButton';
-import { SecondaryButton } from '../../components/buttons/SecondaryButton';
-import { ElevatedCard } from '../../components/cards/ElevatedCard';
-import { FlatCard } from '../../components/cards/FlatCard';
 import { useTriageStore } from '../../stores/useTriageStore';
 import { CheckOutcome, CheckResult } from '../../types/models';
-import { callEmergencyServices, buildDispatcherScript, buildSMSBody } from '../../services/device/emergency';
+import {
+  callEmergencyServices,
+  buildDispatcherScript,
+} from '../../services/device/emergency';
 import { requestCurrentLocation, AppLocation } from '../../services/device/location';
 import { FastCheckStackParamList } from '../../types/navigation';
 
@@ -21,26 +26,30 @@ interface ResultScreenProps {
 }
 
 export function ResultScreen({ navigation, isPracticeMode }: ResultScreenProps) {
-  const { colors } = useTheme();
+  const theme = useAppTheme();
   const { currentSession } = useTriageStore();
   const [location, setLocation] = useState<AppLocation | null>(null);
   const [showScript, setShowScript] = useState(false);
 
-  const results: { label: string; icon: string; result: CheckResult | undefined }[] = [
-    { label: 'Face', icon: '😊', result: currentSession?.faceResult },
-    { label: 'Arms', icon: '💪', result: currentSession?.armResult },
-    { label: 'Speech', icon: '🗣️', result: currentSession?.speechResult },
+  const results: {
+    label: string;
+    icon: string;
+    result: CheckResult | undefined;
+  }[] = [
+    { label: 'Face', icon: 'emoticon-happy-outline', result: currentSession?.faceResult },
+    { label: 'Arms', icon: 'arm-flex', result: currentSession?.armResult },
+    { label: 'Speech', icon: 'account-voice', result: currentSession?.speechResult },
   ];
 
-  const hasFlagged = results.some(
-    (r) => r.result?.outcome === CheckOutcome.Abnormal,
-  );
+  const hasFlagged = results.some((r) => r.result?.outcome === CheckOutcome.Abnormal);
 
   const handleCall911 = async () => {
     try {
       const loc = await requestCurrentLocation();
       setLocation(loc);
-    } catch { /* continue without location */ }
+    } catch {
+      /* continue without location */
+    }
     await callEmergencyServices();
   };
 
@@ -48,117 +57,155 @@ export function ResultScreen({ navigation, isPracticeMode }: ResultScreenProps) 
     try {
       const loc = await requestCurrentLocation();
       setLocation(loc);
-    } catch { /* continue without location */ }
+    } catch {
+      /* continue without location */
+    }
     setShowScript(true);
   };
 
-  const script = currentSession
-    ? buildDispatcherScript(currentSession, location)
-    : '';
+  const script = currentSession ? buildDispatcherScript(currentSession, location) : '';
+
+  const headerColor = isPracticeMode
+    ? theme.custom.warning
+    : hasFlagged
+    ? theme.colors.error
+    : theme.custom.success;
+  const headerContainer = isPracticeMode
+    ? theme.custom.warningContainer
+    : hasFlagged
+    ? theme.colors.errorContainer
+    : theme.custom.successContainer;
+  const headerOnContainer = isPracticeMode
+    ? theme.custom.onWarningContainer
+    : hasFlagged
+    ? theme.colors.onErrorContainer
+    : theme.custom.onSuccessContainer;
+  const headerIcon = isPracticeMode
+    ? 'school-outline'
+    : hasFlagged
+    ? 'alert-octagon'
+    : 'check-circle';
+  const headerTitle = isPracticeMode
+    ? 'Practice Complete'
+    : hasFlagged
+    ? 'Stroke Signs Observed'
+    : 'No Signs Observed';
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      {/* Header */}
-      <View style={[styles.header, { backgroundColor: isPracticeMode ? colors.warning + '15' : hasFlagged ? colors.emergency + '15' : colors.success + '15' }]}>
-        <Text style={{ fontSize: 48 }}>
-          {isPracticeMode ? '🎯' : hasFlagged ? '🚨' : '✅'}
-        </Text>
-        <Text style={[Typography.pageTitle, { color: isPracticeMode ? colors.warning : hasFlagged ? colors.emergency : colors.success }]}>
-          {isPracticeMode ? 'Practice Complete' : hasFlagged ? 'Stroke Signs Observed' : 'No Signs Observed'}
+      <View style={[styles.header, { backgroundColor: headerContainer }]}>
+        <Avatar.Icon
+          icon={headerIcon}
+          size={72}
+          style={{ backgroundColor: headerColor }}
+          color={
+            hasFlagged
+              ? theme.colors.onError
+              : isPracticeMode
+              ? theme.custom.onWarning
+              : theme.custom.onSuccess
+          }
+        />
+        <Text variant="headlineLarge" style={[styles.headerTitle, { color: headerOnContainer }]}>
+          {headerTitle}
         </Text>
         {hasFlagged && !isPracticeMode && (
-          <Text style={[Typography.bodyText, { color: colors.emergency, textAlign: 'center', marginTop: Spacing.xs }]}>
+          <Text
+            variant="bodyLarge"
+            style={[styles.headerSubtitle, { color: headerOnContainer }]}
+          >
             Call 911 immediately. Time is critical.
           </Text>
         )}
       </View>
 
-      {/* Results */}
-      <View style={styles.results}>
-        {results.map((item) => (
-          <ElevatedCard key={item.label}>
-            <View style={styles.resultRow}>
-              <Text style={{ fontSize: 28 }}>{item.icon}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={[Typography.cardTitle, { color: colors.text }]}>{item.label}</Text>
-                <Text style={[Typography.supporting, { color: colors.textSecondary }]}>
-                  {item.result?.details ?? 'Not completed'}
-                </Text>
-              </View>
-              <Text style={{ fontSize: 20 }}>
-                {item.result?.outcome === CheckOutcome.Abnormal ? '⚠️' :
-                 item.result?.outcome === CheckOutcome.Normal ? '✅' : '—'}
-              </Text>
-            </View>
-          </ElevatedCard>
-        ))}
-      </View>
+      <Card mode="contained" style={{ marginTop: Spacing.lg }}>
+        {results.map((item, i) => {
+          const status =
+            item.result?.outcome === CheckOutcome.Abnormal
+              ? 'alert'
+              : item.result?.outcome === CheckOutcome.Normal
+              ? 'check-circle'
+              : 'minus-circle-outline';
+          const statusColor =
+            item.result?.outcome === CheckOutcome.Abnormal
+              ? theme.colors.error
+              : item.result?.outcome === CheckOutcome.Normal
+              ? theme.custom.success
+              : theme.colors.onSurfaceVariant;
+          return (
+            <List.Item
+              key={item.label}
+              title={item.label}
+              description={item.result?.details ?? 'Not completed'}
+              left={(props) => <List.Icon {...props} icon={item.icon} />}
+              right={(props) => <List.Icon {...props} icon={status} color={statusColor} />}
+            />
+          );
+        })}
+      </Card>
 
-      {/* Actions */}
       {!isPracticeMode && hasFlagged && (
         <View style={styles.actions}>
           <EmergencyButton title="Call 911" onPress={handleCall911} />
-          <SecondaryButton
-            title="View Dispatcher Script"
+          <Button
+            mode="outlined"
+            icon="script-text-outline"
             onPress={handleShowScript}
             style={{ marginTop: Spacing.sm }}
-          />
+            contentStyle={{ height: 52 }}
+          >
+            View Dispatcher Script
+          </Button>
         </View>
       )}
 
       {showScript && (
-        <FlatCard style={{ marginTop: Spacing.md }}>
-          <Text style={[Typography.cardTitle, { color: colors.text, marginBottom: Spacing.sm }]}>
-            Dispatcher Script
-          </Text>
-          <Text style={[Typography.bodyText, { color: colors.text, lineHeight: 22 }]}>
-            {script}
-          </Text>
-        </FlatCard>
+        <Card mode="contained" style={{ marginTop: Spacing.md }}>
+          <Card.Title
+            title="Dispatcher Script"
+            left={(props) => <Avatar.Icon {...props} icon="script-text-outline" />}
+          />
+          <Card.Content>
+            <Text variant="bodyLarge" style={{ lineHeight: 24 }}>
+              {script}
+            </Text>
+          </Card.Content>
+        </Card>
       )}
 
       {!hasFlagged && !isPracticeMode && (
-        <FlatCard style={{ marginTop: Spacing.md }}>
-          <Text style={[Typography.bodyText, { color: colors.textSecondary }]}>
-            No stroke signs were observed, but always trust your instincts. If something seems wrong, call 911.
-          </Text>
-          <SecondaryButton
-            title="Call 911 Anyway"
-            onPress={handleCall911}
-            style={{ marginTop: Spacing.sm }}
-          />
-        </FlatCard>
+        <Banner
+          visible
+          icon="information"
+          style={{ marginTop: Spacing.md }}
+          actions={[{ label: 'Call 911 Anyway', onPress: handleCall911 }]}
+        >
+          No stroke signs were observed, but always trust your instincts. If something seems wrong, call 911.
+        </Banner>
       )}
 
-      <PrimaryButton
-        title="Done"
+      <Button
+        mode="contained"
+        icon="check"
         onPress={() => navigation.popToTop()}
         style={{ marginTop: Spacing.xl }}
-      />
+        contentStyle={{ height: 52 }}
+      >
+        Done
+      </Button>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    padding: Spacing.lg,
-    paddingBottom: Spacing.xxl,
-  },
+  content: { padding: Spacing.lg, paddingBottom: Spacing.xxl },
   header: {
-    borderRadius: CornerRadius.lg,
+    borderRadius: CornerRadius.xl,
     padding: Spacing.lg,
     alignItems: 'center',
   },
-  results: {
-    gap: Spacing.sm,
-    marginTop: Spacing.lg,
-  },
-  resultRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  actions: {
-    marginTop: Spacing.lg,
-  },
+  headerTitle: { marginTop: Spacing.md, textAlign: 'center' },
+  headerSubtitle: { marginTop: Spacing.xs, textAlign: 'center' },
+  actions: { marginTop: Spacing.lg },
 });

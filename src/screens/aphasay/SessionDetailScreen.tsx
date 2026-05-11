@@ -1,11 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useTheme } from '../../theme';
-import { Spacing } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
-import { ElevatedCard } from '../../components/cards/ElevatedCard';
-import { FlatCard } from '../../components/cards/FlatCard';
+import { Text, Card, List, Divider } from 'react-native-paper';
+import { useAppTheme, Spacing } from '../../theme';
 import { ConfidenceBadge } from '../../components/feedback/ConfidenceBadge';
 import { formatDate, formatTime, formatDuration } from '../../utils/formatters';
 import { AphaSayStackParamList } from '../../types/navigation';
@@ -13,80 +10,86 @@ import { AphaSayStackParamList } from '../../types/navigation';
 type Props = NativeStackScreenProps<AphaSayStackParamList, 'SessionDetail'>;
 
 export function SessionDetailScreen({ route }: Props) {
-  const { colors } = useTheme();
+  const theme = useAppTheme();
   const { session } = route.params;
 
   if (!session) {
     return (
-      <View style={[styles.empty, { backgroundColor: colors.background }]}>
-        <Text style={[Typography.bodyText, { color: colors.textSecondary }]}>Session not found</Text>
+      <View style={[styles.empty, { backgroundColor: theme.colors.background }]}>
+        <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+          Session not found
+        </Text>
       </View>
     );
   }
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{ flex: 1, backgroundColor: theme.colors.background }}
       contentContainerStyle={styles.content}
     >
-      <ElevatedCard>
-        <Text style={[Typography.largeBody, { color: colors.text }]}>{session.reconstructedText}</Text>
-        <View style={{ marginTop: Spacing.sm }}>
-          <ConfidenceBadge tier={session.confidenceTier} confidence={session.confidence} />
-        </View>
-      </ElevatedCard>
+      <Card mode="elevated">
+        <Card.Content>
+          <Text variant="headlineSmall">{session.reconstructedText}</Text>
+          <View style={{ marginTop: Spacing.md }}>
+            <ConfidenceBadge tier={session.confidenceTier} confidence={session.confidence} />
+          </View>
+        </Card.Content>
+      </Card>
 
-      <FlatCard style={{ marginTop: Spacing.md }}>
-        <Text style={[Typography.caption, { color: colors.textSecondary }]}>Original transcription</Text>
-        <Text style={[Typography.bodyText, { color: colors.text, marginTop: 4 }]}>
-          {session.originalTranscription || 'N/A'}
-        </Text>
-      </FlatCard>
+      <Card mode="contained" style={{ marginTop: Spacing.md }}>
+        <List.Subheader>Original transcription</List.Subheader>
+        <Card.Content>
+          <Text variant="bodyLarge">{session.originalTranscription || 'N/A'}</Text>
+        </Card.Content>
+      </Card>
 
       {session.alternatives.length > 0 && (
-        <FlatCard style={{ marginTop: Spacing.md }}>
-          <Text style={[Typography.caption, { color: colors.textSecondary, marginBottom: Spacing.xs }]}>
-            Alternatives
-          </Text>
-          {session.alternatives.map((alt, i) => (
-            <Text key={i} style={[Typography.bodyText, { color: colors.text, marginTop: 4 }]}>
-              {i + 1}. {alt}
-            </Text>
-          ))}
-        </FlatCard>
+        <Card mode="contained" style={{ marginTop: Spacing.md }}>
+          <List.Subheader>Alternatives</List.Subheader>
+          {session.alternatives.flatMap((alt, i) => [
+            <List.Item
+              key={`item-${i}`}
+              title={alt}
+              left={(props) => <List.Icon {...props} icon={`numeric-${i + 1}-circle-outline`} />}
+            />,
+            i < session.alternatives.length - 1 ? <Divider key={`div-${i}`} /> : null,
+          ])}
+        </Card>
       )}
 
-      <FlatCard style={{ marginTop: Spacing.md }}>
-        <Text style={[Typography.caption, { color: colors.textSecondary }]}>Details</Text>
-        <Text style={[Typography.bodyText, { color: colors.text, marginTop: 4 }]}>
-          {formatDate(session.timestamp)} at {formatTime(session.timestamp)}
-        </Text>
-        <Text style={[Typography.bodyText, { color: colors.text }]}>
-          Duration: {formatDuration(session.duration)}
-        </Text>
+      <Card mode="contained" style={{ marginTop: Spacing.md }}>
+        <List.Subheader>Details</List.Subheader>
+        <List.Item
+          title="When"
+          description={`${formatDate(session.timestamp)} at ${formatTime(session.timestamp)}`}
+          left={(props) => <List.Icon {...props} icon="clock-outline" />}
+        />
+        <List.Item
+          title="Duration"
+          description={formatDuration(session.duration)}
+          left={(props) => <List.Icon {...props} icon="timer-outline" />}
+        />
         {session.errorTypes.length > 0 && (
-          <Text style={[Typography.bodyText, { color: colors.text }]}>
-            Error types: {session.errorTypes.join(', ')}
-          </Text>
+          <List.Item
+            title="Error types"
+            description={session.errorTypes.join(', ')}
+            left={(props) => <List.Icon {...props} icon="alert-outline" />}
+          />
         )}
         {session.contextTags.length > 0 && (
-          <Text style={[Typography.bodyText, { color: colors.text }]}>
-            Tags: {session.contextTags.join(', ')}
-          </Text>
+          <List.Item
+            title="Tags"
+            description={session.contextTags.join(', ')}
+            left={(props) => <List.Icon {...props} icon="tag-outline" />}
+          />
         )}
-      </FlatCard>
+      </Card>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    padding: Spacing.md,
-    paddingBottom: Spacing.xxl,
-  },
-  empty: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  content: { padding: Spacing.md, paddingBottom: Spacing.xxl },
+  empty: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 });

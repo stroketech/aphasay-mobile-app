@@ -1,10 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, Linking } from 'react-native';
-import { useTheme } from '../../theme';
-import { Spacing, CornerRadius } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
-import { PrimaryButton } from '../buttons/PrimaryButton';
-import { TextButton } from '../buttons/TextButton';
+import { View, StyleSheet, Linking } from 'react-native';
+import { Card, Text, Button, Avatar } from 'react-native-paper';
+import { useAppTheme } from '../../theme';
+import { Spacing } from '../../theme/spacing';
 
 interface PermissionRequestProps {
   title: string;
@@ -21,43 +19,60 @@ export function PermissionRequest({
   onRequest,
   onSkip,
 }: PermissionRequestProps) {
-  const { colors } = useTheme();
+  const theme = useAppTheme();
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.backgroundTint }]}>
-      <Text style={styles.icon}>{icon}</Text>
-      <Text style={[Typography.sectionTitle, { color: colors.text, textAlign: 'center' }]}>
-        {title}
-      </Text>
-      <Text
-        style={[
-          Typography.bodyText,
-          { color: colors.textSecondary, textAlign: 'center', marginTop: Spacing.sm },
-        ]}
-      >
-        {description}
-      </Text>
-      <PrimaryButton title="Allow Access" onPress={onRequest} style={{ marginTop: Spacing.lg }} />
-      {onSkip && (
-        <TextButton title="Skip for now" onPress={onSkip} style={{ marginTop: Spacing.sm }} />
-      )}
-      <TextButton
-        title="Open Settings"
-        onPress={() => Linking.openSettings()}
-        style={{ marginTop: Spacing.xs }}
-      />
-    </View>
+    <Card mode="contained">
+      <Card.Content style={styles.content}>
+        <Avatar.Icon
+          icon={icon}
+          size={64}
+          style={{ backgroundColor: theme.colors.primaryContainer }}
+          color={theme.colors.onPrimaryContainer}
+        />
+        <Text variant="headlineSmall" style={styles.title}>
+          {title}
+        </Text>
+        <Text
+          variant="bodyMedium"
+          style={[styles.description, { color: theme.colors.onSurfaceVariant }]}
+        >
+          {description}
+        </Text>
+        <View style={styles.actions}>
+          <Button mode="contained" onPress={onRequest} icon="check">
+            Allow Access
+          </Button>
+          {onSkip && (
+            <Button mode="text" onPress={onSkip}>
+              Skip for now
+            </Button>
+          )}
+          <Button mode="text" onPress={() => Linking.openSettings()} icon="cog">
+            Open Settings
+          </Button>
+        </View>
+      </Card.Content>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    borderRadius: CornerRadius.lg,
-    padding: Spacing.xl,
+  content: {
     alignItems: 'center',
+    paddingVertical: Spacing.xl,
   },
-  icon: {
-    fontSize: 48,
-    marginBottom: Spacing.md,
+  title: {
+    marginTop: Spacing.md,
+    textAlign: 'center',
+  },
+  description: {
+    marginTop: Spacing.sm,
+    textAlign: 'center',
+  },
+  actions: {
+    marginTop: Spacing.lg,
+    gap: Spacing.xs,
+    width: '100%',
   },
 });

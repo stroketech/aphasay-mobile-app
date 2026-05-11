@@ -1,46 +1,46 @@
 import { TextStyle } from 'react-native';
 
+// MD3 type scale aliases. Use Paper <Text variant="..."> directly where possible;
+// these aliases exist for legacy call sites that still pull TextStyle objects.
 export const Typography: Record<string, TextStyle> = {
   pageTitle: {
     fontSize: 28,
-    fontWeight: '700',
-    lineHeight: 34,
+    fontWeight: '400',
+    lineHeight: 36,
   },
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    lineHeight: 25,
+    fontSize: 22,
+    fontWeight: '400',
+    lineHeight: 28,
   },
   cardTitle: {
-    fontSize: 17,
-    fontWeight: '600',
-    lineHeight: 22,
+    fontSize: 16,
+    fontWeight: '500',
+    lineHeight: 24,
   },
   bodyText: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '400',
-    lineHeight: 22,
+    lineHeight: 24,
   },
   supporting: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '400',
     lineHeight: 20,
-    color: '#8E8E93',
   },
   caption: {
     fontSize: 12,
     fontWeight: '400',
     lineHeight: 16,
-    color: '#8E8E93',
   },
   largeBody: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '400',
-    lineHeight: 28,
+    lineHeight: 26,
   },
   largeTitle: {
-    fontSize: 34,
-    fontWeight: '700',
-    lineHeight: 41,
+    fontSize: 36,
+    fontWeight: '400',
+    lineHeight: 44,
   },
 };

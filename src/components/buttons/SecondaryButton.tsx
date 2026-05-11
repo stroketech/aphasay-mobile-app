@@ -1,53 +1,27 @@
 import React from 'react';
-import {
-  TouchableOpacity,
-  Text,
-  StyleSheet,
-  ViewStyle,
-} from 'react-native';
-import { useTheme } from '../../theme';
-import { Spacing, CornerRadius } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
+import { ViewStyle } from 'react-native';
+import { Button } from 'react-native-paper';
 
 interface SecondaryButtonProps {
   title: string;
   onPress: () => void;
   disabled?: boolean;
   style?: ViewStyle;
+  icon?: string;
 }
 
-export function SecondaryButton({ title, onPress, disabled, style }: SecondaryButtonProps) {
-  const { colors } = useTheme();
-
+export function SecondaryButton({ title, onPress, disabled, style, icon }: SecondaryButtonProps) {
   return (
-    <TouchableOpacity
-      style={[
-        styles.button,
-        {
-          borderColor: colors.primary,
-          backgroundColor: colors.primary + '10',
-        },
-        disabled && { opacity: 0.5 },
-        style,
-      ]}
+    <Button
+      mode="outlined"
       onPress={onPress}
       disabled={disabled}
-      activeOpacity={0.7}
+      icon={icon}
+      style={style}
+      contentStyle={{ height: 52 }}
+      labelStyle={{ fontSize: 16, fontWeight: '500' }}
     >
-      <Text style={[Typography.bodyText, { color: colors.primary, fontWeight: '600' }]}>
-        {title}
-      </Text>
-    </TouchableOpacity>
+      {title}
+    </Button>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    height: 52,
-    borderRadius: CornerRadius.md,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.lg,
-  },
-});

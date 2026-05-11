@@ -1,25 +1,14 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from 'react-native';
-import { useTheme } from '../../theme';
-import { Spacing, CornerRadius } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
-import { PrimaryButton } from '../../components/buttons/PrimaryButton';
-import { SecondaryButton } from '../../components/buttons/SecondaryButton';
-import { TextButton } from '../../components/buttons/TextButton';
+import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { Text, TextInput, Button, Avatar, HelperText } from 'react-native-paper';
+import { useAppTheme, Spacing } from '../../theme';
 import { useAuthStore } from '../../stores/useAuthStore';
 
 export function LoginScreen() {
-  const { colors } = useTheme();
+  const theme = useAppTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [secure, setSecure] = useState(true);
   const [isSignUp, setIsSignUp] = useState(false);
   const { signIn, signUp, isLoading, error } = useAuthStore();
 
@@ -33,60 +22,75 @@ export function LoginScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: theme.colors.background }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <ScrollView
-        contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <Text style={styles.logo}>🧠</Text>
-          <Text style={[Typography.pageTitle, { color: colors.text }]}>AphaSay</Text>
-          <Text style={[Typography.bodyText, { color: colors.textSecondary, marginTop: Spacing.xs }]}>
+          <Avatar.Icon
+            icon="message-text"
+            size={96}
+            style={{ backgroundColor: theme.colors.primaryContainer }}
+            color={theme.colors.onPrimaryContainer}
+          />
+          <Text variant="headlineLarge" style={styles.title}>
+            AphaSay
+          </Text>
+          <Text
+            variant="bodyLarge"
+            style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
+          >
             {isSignUp ? 'Create your account' : 'Sign in to your account'}
           </Text>
         </View>
 
         <View style={styles.form}>
           <TextInput
-            style={[styles.input, { backgroundColor: colors.backgroundTint, color: colors.text }]}
-            placeholder="Email"
-            placeholderTextColor={colors.textSecondary}
+            mode="outlined"
+            label="Email"
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
+            left={<TextInput.Icon icon="email-outline" />}
           />
           <TextInput
-            style={[styles.input, { backgroundColor: colors.backgroundTint, color: colors.text }]}
-            placeholder="Password"
-            placeholderTextColor={colors.textSecondary}
+            mode="outlined"
+            label="Password"
             value={password}
             onChangeText={setPassword}
-            secureTextEntry
+            secureTextEntry={secure}
+            left={<TextInput.Icon icon="lock-outline" />}
+            right={
+              <TextInput.Icon
+                icon={secure ? 'eye-off-outline' : 'eye-outline'}
+                onPress={() => setSecure((s) => !s)}
+              />
+            }
           />
 
-          {error && (
-            <Text style={[Typography.caption, { color: colors.emergency, marginTop: Spacing.xs }]}>
+          {!!error && (
+            <HelperText type="error" visible>
               {error}
-            </Text>
+            </HelperText>
           )}
 
-          <PrimaryButton
-            title={isSignUp ? 'Create Account' : 'Sign In'}
+          <Button
+            mode="contained"
+            icon={isSignUp ? 'account-plus' : 'login'}
             onPress={handleSubmit}
             loading={isLoading}
             disabled={!email || !password}
             style={{ marginTop: Spacing.md }}
-          />
+            contentStyle={{ height: 52 }}
+          >
+            {isSignUp ? 'Create Account' : 'Sign In'}
+          </Button>
 
-          <TextButton
-            title={isSignUp ? 'Already have an account? Sign In' : "Don't have an account? Sign Up"}
-            onPress={() => setIsSignUp(!isSignUp)}
-            style={{ marginTop: Spacing.md }}
-          />
+          <Button mode="text" onPress={() => setIsSignUp(!isSignUp)} style={{ marginTop: Spacing.sm }}>
+            {isSignUp ? 'Already have an account? Sign In' : "Don't have an account? Sign Up"}
+          </Button>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -103,18 +107,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: Spacing.xl,
   },
-  logo: {
-    fontSize: 64,
-    marginBottom: Spacing.md,
-  },
+  title: { marginTop: Spacing.md },
+  subtitle: { marginTop: Spacing.xs },
   form: {
     width: '100%',
-  },
-  input: {
-    height: 52,
-    borderRadius: CornerRadius.md,
-    paddingHorizontal: Spacing.md,
-    fontSize: 16,
-    marginBottom: Spacing.sm,
+    gap: Spacing.sm,
   },
 });

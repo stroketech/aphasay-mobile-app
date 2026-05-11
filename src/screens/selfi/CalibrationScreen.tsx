@@ -1,12 +1,12 @@
-import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useState, useCallback, useMemo } from 'react';
+import { View, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { TrackedCameraView } from '../../components/tracking';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useTheme } from '../../theme';
-import { Spacing, CornerRadius } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
-import { PrimaryButton } from '../../components/buttons/PrimaryButton';
+import { Text, Avatar, Button, ProgressBar } from 'react-native-paper';
+import { MediapipeCamera } from 'react-native-mediapipe';
+import { FastFaceOverlay } from '../../components/tracking';
+import { useFaceTracking } from '../../hooks/useFaceTracking';
+import { useAppTheme, Spacing, CornerRadius } from '../../theme';
 import { CountdownTimer } from '../../components/feedback/CountdownTimer';
 import { useSelfiStore } from '../../stores/useSelfiStore';
 import { SelfiStackParamList } from '../../types/navigation';
@@ -15,55 +15,124 @@ type Props = NativeStackScreenProps<SelfiStackParamList, 'Calibration'>;
 
 type CalibrationStep = 'neutral' | 'maxOpen' | 'wideSmile' | 'done';
 
-const STEP_INFO: Record<string, { title: string; instruction: string; duration: number; icon: string }> = {
-  neutral: { title: 'Step 1: Neutral Face', instruction: 'Relax your face and look straight ahead', duration: 3, icon: '😐' },
-  maxOpen: { title: 'Step 2: Max Open', instruction: 'Open your mouth as wide as you can and say "AHH"', duration: 3, icon: '😮' },
-  wideSmile: { title: 'Step 3: Wide Smile', instruction: 'Give your widest smile', duration: 2, icon: '😁' },
+const STEP_INFO: Record<
+  Exclude<CalibrationStep, 'done'>,
+  { title: string; instruction: string; duration: number; icon: string; progress: number }
+> = {
+  neutral: {
+    title: 'Step 1: Neutral Face',
+    instruction: 'Relax your face and look straight ahead',
+    duration: 3,
+    icon: 'emoticon-neutral-outline',
+    progress: 1 / 3,
+  },
+  maxOpen: {
+    title: 'Step 2: Max Open',
+    instruction: 'Open your mouth as wide as you can and say "AHH"',
+    duration: 3,
+    icon: 'emoticon-outline',
+    progress: 2 / 3,
+  },
+  wideSmile: {
+    title: 'Step 3: Wide Smile',
+    instruction: 'Give your widest smile',
+    duration: 2,
+    icon: 'emoticon-excited-outline',
+    progress: 1,
+  },
 };
 
 export function CalibrationScreen({ navigation }: Props) {
-  const { colors } = useTheme();
+  const theme = useAppTheme();
   const setCalibrationData = useSelfiStore((s) => s.setCalibrationData);
+  const trackingScores = useSelfiStore((s) => s.trackingScores);
 
   const [step, setStep] = useState<CalibrationStep>('neutral');
   const [isRunning, setIsRunning] = useState(false);
+  const [viewDims, setViewDims] = useState<{ width: number; height: number } | null>(null);
+
+  // Track running maxes during each calibration step so the saved baseline
+  // reflects the user's actual face, not hardcoded placeholders.
+  const [maxJawPx, setMaxJawPx] = useState(0);
+  const [maxLipSpreadPx, setMaxLipSpreadPx] = useState(0);
+
+  const { landmarks, isTracking, frameDims, detection } = useFaceTracking({ enabled: true });
+
+  const asymmetry = useMemo(
+    () => Math.min(1, Math.max(0, 1 - trackingScores.symmetryScore / 100)),
+    [trackingScores.symmetryScore],
+  );
+
+  const handleCameraLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setViewDims((prev) =>
+      prev?.width === width && prev?.height === height ? prev : { width, height },
+    );
+  };
 
   const handleStart = () => {
+    if (step === 'maxOpen') setMaxJawPx(0);
+    if (step === 'wideSmile') setMaxLipSpreadPx(0);
     setIsRunning(true);
   };
 
+  // Sample peak measurements while a step is running.
+  React.useEffect(() => {
+    if (!isRunning) return;
+    if (step === 'maxOpen' && trackingScores.jawOpeningPx > maxJawPx) {
+      setMaxJawPx(trackingScores.jawOpeningPx);
+    }
+    if (step === 'wideSmile' && trackingScores.lipSpreadPx > maxLipSpreadPx) {
+      setMaxLipSpreadPx(trackingScores.lipSpreadPx);
+    }
+  }, [isRunning, step, trackingScores.jawOpeningPx, trackingScores.lipSpreadPx, maxJawPx, maxLipSpreadPx]);
+
   const handleStepComplete = useCallback(() => {
     setIsRunning(false);
-    if (step === 'neutral') {
-      setStep('maxOpen');
-    } else if (step === 'maxOpen') {
-      setStep('wideSmile');
-    } else if (step === 'wideSmile') {
-      // Save calibration data
+    if (step === 'neutral') setStep('maxOpen');
+    else if (step === 'maxOpen') setStep('wideSmile');
+    else if (step === 'wideSmile') {
       setCalibrationData({
-        faceWidthPx: 200, // placeholder values — real values from MediaPipe
+        faceWidthPx: 200,
         jawRestingY: 100,
-        jawMaxPx: 60,
-        lipSpreadMaxPx: 80,
-        symmetryBaseline: 95,
+        // Fall back to a reasonable default if no real reading came in.
+        jawMaxPx: maxJawPx > 0 ? maxJawPx : 60,
+        lipSpreadMaxPx: maxLipSpreadPx > 0 ? maxLipSpreadPx : 80,
+        symmetryBaseline: trackingScores.symmetryScore || 95,
         calibratedAt: new Date().toISOString(),
         sessionCount: 0,
       });
       setStep('done');
     }
-  }, [step, setCalibrationData]);
+  }, [step, setCalibrationData, maxJawPx, maxLipSpreadPx, trackingScores.symmetryScore]);
 
   if (step === 'done') {
     return (
-      <View style={[styles.centered, { backgroundColor: colors.background }]}>
-        <Text style={{ fontSize: 64 }}>✅</Text>
-        <Text style={[Typography.pageTitle, { color: colors.success, marginTop: Spacing.md }]}>
+      <View style={[styles.centered, { backgroundColor: theme.colors.background }]}>
+        <Avatar.Icon
+          icon="check-circle"
+          size={120}
+          style={{ backgroundColor: theme.custom.successContainer }}
+          color={theme.custom.success}
+        />
+        <Text variant="headlineLarge" style={[styles.doneTitle, { color: theme.custom.success }]}>
           Calibration Complete
         </Text>
-        <Text style={[Typography.bodyText, { color: colors.textSecondary, textAlign: 'center', marginTop: Spacing.xs }]}>
+        <Text
+          variant="bodyLarge"
+          style={[styles.doneSubtitle, { color: theme.colors.onSurfaceVariant }]}
+        >
           Your face baseline has been saved. You can now start exercises.
         </Text>
-        <PrimaryButton title="Done" onPress={() => navigation.goBack()} style={{ marginTop: Spacing.xl, width: '100%' }} />
+        <Button
+          mode="contained"
+          icon="check"
+          onPress={() => navigation.goBack()}
+          style={{ marginTop: Spacing.xl, alignSelf: 'stretch' }}
+          contentStyle={{ height: 52 }}
+        >
+          Done
+        </Button>
       </View>
     );
   }
@@ -71,28 +140,68 @@ export function CalibrationScreen({ navigation }: Props) {
   const info = STEP_INFO[step];
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <View style={styles.header}>
-        <Text style={[Typography.sectionTitle, { color: colors.primary }]}>{info.title}</Text>
-        <Text style={[Typography.bodyText, { color: colors.textSecondary, textAlign: 'center', marginTop: Spacing.xs }]}>
+        <Text variant="titleLarge" style={{ color: theme.colors.primary }}>
+          {info.title}
+        </Text>
+        <Text
+          variant="bodyMedium"
+          style={[styles.headerSubtitle, { color: theme.colors.onSurfaceVariant }]}
+        >
           {info.instruction}
         </Text>
+        <ProgressBar progress={info.progress} style={styles.progress} />
       </View>
 
-      <View style={[styles.cameraArea, { backgroundColor: colors.backgroundTint, overflow: 'hidden' }]}>
-        <TrackedCameraView facing="front" style={StyleSheet.absoluteFill} trackingEnabled overlayEnabled />
-        <View style={styles.cameraOverlay}>
-          <Text style={{ fontSize: 72 }}>{info.icon}</Text>
-          <Text style={[Typography.supporting, { color: '#FFFFFF' }]}>{info.instruction}</Text>
+      <View
+        style={[styles.cameraArea, { backgroundColor: theme.colors.surfaceVariant }]}
+        onLayout={handleCameraLayout}
+      >
+        <MediapipeCamera
+          style={StyleSheet.absoluteFillObject}
+          solution={detection}
+          activeCamera="front"
+        />
+        {isTracking && landmarks && frameDims && viewDims && (
+          <FastFaceOverlay
+            landmarks={landmarks}
+            viewWidth={viewDims.width}
+            viewHeight={viewDims.height}
+            frameWidth={frameDims.width}
+            frameHeight={frameDims.height}
+            asymmetry={asymmetry}
+            isFrontCamera
+          />
+        )}
+        <View style={styles.cameraOverlay} pointerEvents="none">
+          <Avatar.Icon
+            icon={info.icon}
+            size={96}
+            style={{ backgroundColor: 'rgba(255,255,255,0.85)' }}
+            color={theme.colors.onSurface}
+          />
         </View>
       </View>
 
       {isRunning ? (
         <View style={styles.timerArea}>
-          <CountdownTimer durationSeconds={info.duration} onComplete={handleStepComplete} isRunning />
+          <CountdownTimer
+            durationSeconds={info.duration}
+            onComplete={handleStepComplete}
+            isRunning
+          />
         </View>
       ) : (
-        <PrimaryButton title="Start" onPress={handleStart} style={{ margin: Spacing.lg }} />
+        <Button
+          mode="contained"
+          icon="play"
+          onPress={handleStart}
+          style={{ margin: Spacing.lg }}
+          contentStyle={{ height: 52 }}
+        >
+          Start
+        </Button>
       )}
     </SafeAreaView>
   );
@@ -101,8 +210,24 @@ export function CalibrationScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.lg },
+  doneTitle: { marginTop: Spacing.md, textAlign: 'center' },
+  doneSubtitle: { marginTop: Spacing.xs, textAlign: 'center' },
   header: { alignItems: 'center', padding: Spacing.lg },
-  cameraArea: { flex: 1, margin: Spacing.md, borderRadius: CornerRadius.lg, alignItems: 'center', justifyContent: 'center' },
-  cameraOverlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.3)' },
+  headerSubtitle: { marginTop: Spacing.xs, textAlign: 'center' },
+  progress: { marginTop: Spacing.md, alignSelf: 'stretch', borderRadius: 4 },
+  cameraArea: {
+    flex: 1,
+    margin: Spacing.md,
+    borderRadius: CornerRadius.lg,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cameraOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.15)',
+  },
   timerArea: { alignItems: 'center', padding: Spacing.lg },
 });

@@ -1,8 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { useTheme } from '../../theme';
-import { CornerRadius, Spacing } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
+import { Chip } from 'react-native-paper';
+import { useAppTheme } from '../../theme';
 import { ConfidenceTier } from '../../types/models';
 
 interface ConfidenceBadgeProps {
@@ -11,39 +9,39 @@ interface ConfidenceBadgeProps {
 }
 
 export function ConfidenceBadge({ tier, confidence }: ConfidenceBadgeProps) {
-  const { colors } = useTheme();
+  const theme = useAppTheme();
 
   const tierConfig = {
-    [ConfidenceTier.High]: { label: 'High Confidence', color: colors.success },
-    [ConfidenceTier.Medium]: { label: 'Medium Confidence', color: colors.warning },
-    [ConfidenceTier.Low]: { label: 'Low Confidence', color: colors.emergency },
+    [ConfidenceTier.High]: {
+      label: 'High Confidence',
+      icon: 'shield-check',
+      bg: theme.custom.successContainer,
+      fg: theme.custom.onSuccessContainer,
+    },
+    [ConfidenceTier.Medium]: {
+      label: 'Medium Confidence',
+      icon: 'shield-half-full',
+      bg: theme.custom.warningContainer,
+      fg: theme.custom.onWarningContainer,
+    },
+    [ConfidenceTier.Low]: {
+      label: 'Low Confidence',
+      icon: 'shield-alert',
+      bg: theme.colors.errorContainer,
+      fg: theme.colors.onErrorContainer,
+    },
   };
 
-  const { label, color } = tierConfig[tier];
+  const { label, icon, bg, fg } = tierConfig[tier];
 
   return (
-    <View style={[styles.badge, { backgroundColor: color + '20' }]}>
-      <View style={[styles.dot, { backgroundColor: color }]} />
-      <Text style={[Typography.caption, { color }]}>
-        {label} ({Math.round(confidence * 100)}%)
-      </Text>
-    </View>
+    <Chip
+      icon={icon}
+      style={{ backgroundColor: bg, alignSelf: 'flex-start' }}
+      textStyle={{ color: fg }}
+      compact
+    >
+      {`${label} (${Math.round(confidence * 100)}%)`}
+    </Chip>
   );
 }
-
-const styles = StyleSheet.create({
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 6,
-    borderRadius: CornerRadius.xl,
-    alignSelf: 'flex-start',
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: 6,
-  },
-});

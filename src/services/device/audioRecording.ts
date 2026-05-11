@@ -1,4 +1,9 @@
-import { Audio } from 'expo-av';
+import {
+  AudioModule,
+  RecordingPresets,
+  setAudioModeAsync,
+  type AudioRecorder,
+} from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 
 export interface AudioRecordingResult {
@@ -6,77 +11,69 @@ export interface AudioRecordingResult {
   durationMs: number;
 }
 
-let recording: Audio.Recording | null = null;
+let recorder: AudioRecorder | null = null;
 let meteringInterval: ReturnType<typeof setInterval> | null = null;
 
 /** How loud audio needs to be to count as "not silence" (dBFS, typically -160 to 0) */
 const SILENCE_THRESHOLD_DB = -40;
 /** How long silence must last before auto-stopping (ms) */
 const SILENCE_TIMEOUT_MS = 2000;
+/** Polling cadence for status (ms) — drives both metering callback and silence detection */
+const STATUS_POLL_MS = 100;
 
 export type MeteringCallback = (level: number) => void;
 
 /**
- * Start recording audio. Returns the Recording instance.
- * Calls onMetering with normalized levels (0-1) for waveform display.
+ * Start recording audio. Returns the AudioRecorder instance.
+ * Calls onMetering with normalized levels (0–1) for waveform display.
  * Calls onSilenceTimeout when silence exceeds the threshold duration.
  */
 export async function startRecording(
   onMetering?: MeteringCallback,
   onSilenceTimeout?: () => void,
-): Promise<Audio.Recording> {
-  await Audio.setAudioModeAsync({
-    allowsRecordingIOS: true,
-    playsInSilentModeIOS: true,
+): Promise<AudioRecorder> {
+  await setAudioModeAsync({
+    allowsRecording: true,
+    playsInSilentMode: true,
   });
 
-  const { recording: rec } = await Audio.Recording.createAsync(
-    {
-      ...Audio.RecordingOptionsPresets.HIGH_QUALITY,
-      android: {
-        ...Audio.RecordingOptionsPresets.HIGH_QUALITY.android,
-        extension: '.m4a',
-        outputFormat: Audio.AndroidOutputFormat.MPEG_4,
-        audioEncoder: Audio.AndroidAudioEncoder.AAC,
-      },
-      ios: {
-        ...Audio.RecordingOptionsPresets.HIGH_QUALITY.ios,
-        extension: '.m4a',
-        outputFormat: Audio.IOSOutputFormat.MPEG4AAC,
-      },
-    },
-    (status) => {
-      if (status.isRecording && status.metering !== undefined && onMetering) {
-        // Convert dBFS (-160..0) to normalized level (0..1)
-        const db = status.metering;
-        const normalized = Math.min(Math.max((db + 60) / 60, 0), 1);
-        onMetering(normalized);
-      }
-    },
-    100, // metering update interval ms
-  );
+  const rec = new AudioModule.AudioRecorder({
+    ...RecordingPresets.HIGH_QUALITY,
+    isMeteringEnabled: true,
+  });
 
-  recording = rec;
+  await rec.prepareToRecordAsync();
+  rec.record();
+  recorder = rec;
 
-  // Silence detection via metering polling
-  if (onSilenceTimeout) {
+  if (onMetering || onSilenceTimeout) {
     let lastSpeechTime = Date.now();
 
-    meteringInterval = setInterval(async () => {
-      if (!recording) return;
+    meteringInterval = setInterval(() => {
+      if (!recorder) return;
       try {
-        const status = await recording.getStatusAsync();
+        const status = recorder.getStatus();
         if (status.isRecording && status.metering !== undefined) {
-          if (status.metering > SILENCE_THRESHOLD_DB) {
-            lastSpeechTime = Date.now();
-          } else if (Date.now() - lastSpeechTime > SILENCE_TIMEOUT_MS) {
-            onSilenceTimeout();
+          const db = status.metering;
+
+          if (onMetering) {
+            // Convert dBFS (-60..0) to normalized level (0..1)
+            const normalized = Math.min(Math.max((db + 60) / 60, 0), 1);
+            onMetering(normalized);
+          }
+
+          if (onSilenceTimeout) {
+            if (db > SILENCE_THRESHOLD_DB) {
+              lastSpeechTime = Date.now();
+            } else if (Date.now() - lastSpeechTime > SILENCE_TIMEOUT_MS) {
+              onSilenceTimeout();
+            }
           }
         }
       } catch {
-        // Recording may have been stopped
+        // Recorder may have been stopped
       }
-    }, 200);
+    }, STATUS_POLL_MS);
   }
 
   return rec;
@@ -91,20 +88,21 @@ export async function stopRecording(): Promise<AudioRecordingResult | null> {
     meteringInterval = null;
   }
 
-  if (!recording) return null;
+  if (!recorder) return null;
 
-  const rec = recording;
-  recording = null;
+  const rec = recorder;
+  recorder = null;
 
   try {
-    const status = await rec.getStatusAsync();
-    await rec.stopAndUnloadAsync();
+    const status = rec.getStatus();
+    await rec.stop();
 
-    await Audio.setAudioModeAsync({
-      allowsRecordingIOS: false,
+    await setAudioModeAsync({
+      allowsRecording: false,
+      playsInSilentMode: true,
     });
 
-    const uri = rec.getURI();
+    const uri = rec.uri;
     if (!uri) return null;
 
     return {
@@ -131,5 +129,5 @@ export async function readRecordingAsBase64(uri: string): Promise<string> {
 }
 
 export function isRecording(): boolean {
-  return recording !== null;
+  return recorder !== null;
 }

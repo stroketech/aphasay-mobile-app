@@ -1,46 +1,46 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { useTheme } from '../../theme';
-import { Spacing } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
-import { ElevatedCard } from '../../components/cards/ElevatedCard';
+import { StyleSheet, ScrollView } from 'react-native';
+import { Text, Card, List } from 'react-native-paper';
+import { useAppTheme, Spacing } from '../../theme';
 import { useSessionStore } from '../../stores/useSessionStore';
 import { useProfileStore } from '../../stores/useProfileStore';
 
 export function CaregiverDashboardScreen() {
-  const { colors } = useTheme();
+  const theme = useAppTheme();
   const sessions = useSessionStore((s) => s.sessions);
   const profile = useProfileStore((s) => s.profile);
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{ flex: 1, backgroundColor: theme.colors.background }}
       contentContainerStyle={styles.content}
     >
-      <Text style={[Typography.pageTitle, { color: colors.text }]}>Caregiver Dashboard</Text>
+      <Text variant="headlineLarge">Caregiver Dashboard</Text>
 
-      <ElevatedCard style={{ marginTop: Spacing.lg }}>
-        <Text style={[Typography.cardTitle, { color: colors.text }]}>Patient</Text>
-        <Text style={[Typography.bodyText, { color: colors.textSecondary, marginTop: 4 }]}>
-          {profile?.name ?? 'No profile set up'}
-        </Text>
-        {profile?.aphasiaType && (
-          <Text style={[Typography.caption, { color: colors.textSecondary }]}>
-            Type: {profile.aphasiaType} | Severity: {profile.severity ?? 'Not set'}
-          </Text>
-        )}
-      </ElevatedCard>
+      <Card mode="contained">
+        <List.Subheader>Patient</List.Subheader>
+        <List.Item
+          title={profile?.name ?? 'No profile set up'}
+          description={
+            profile?.aphasiaType
+              ? `Type: ${profile.aphasiaType} · Severity: ${profile.severity ?? 'Not set'}`
+              : undefined
+          }
+          left={(props) => <List.Icon {...props} icon="account-heart" />}
+        />
+      </Card>
 
-      <ElevatedCard style={{ marginTop: Spacing.md }}>
-        <Text style={[Typography.cardTitle, { color: colors.text }]}>Activity</Text>
-        <Text style={[Typography.bodyText, { color: colors.textSecondary, marginTop: 4 }]}>
-          {sessions.length} total sessions
-        </Text>
-      </ElevatedCard>
+      <Card mode="contained">
+        <List.Subheader>Activity</List.Subheader>
+        <List.Item
+          title={`${sessions.length} total sessions`}
+          left={(props) => <List.Icon {...props} icon="history" />}
+        />
+      </Card>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: Spacing.md, paddingBottom: Spacing.xxl },
+  content: { padding: Spacing.md, paddingBottom: Spacing.xxl, gap: Spacing.md },
 });

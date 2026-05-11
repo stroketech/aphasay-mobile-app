@@ -26,6 +26,7 @@ export function TrackedCameraView({
   const {
     landmarks,
     isTracking,
+    frameDims,
     detection,
   } = useFaceTracking({ enabled: trackingEnabled });
 
@@ -48,15 +49,17 @@ export function TrackedCameraView({
           isActive={true}
         />
       )}
-      {overlayEnabled && isTracking && landmarks && viewDims && (
+      {overlayEnabled && isTracking && landmarks && viewDims && frameDims && (
         <FaceTrackingOverlay
           landmarks={landmarks}
           viewWidth={viewDims.width}
           viewHeight={viewDims.height}
+          frameWidth={frameDims.width}
+          frameHeight={frameDims.height}
           jawOpeningPct={trackingScores.jawOpeningPct}
           lipSpreadPct={trackingScores.lipSpreadPct}
           layers={trackingLayers}
-          mirrored={facing === 'front'}
+          isFrontCamera={facing === 'front'}
         />
       )}
     </View>

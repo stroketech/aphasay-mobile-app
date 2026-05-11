@@ -1,15 +1,6 @@
 import React from 'react';
-import {
-  TouchableOpacity,
-  Text,
-  StyleSheet,
-  ViewStyle,
-  ActivityIndicator,
-} from 'react-native';
-import { useTheme } from '../../theme';
-import { Spacing, CornerRadius } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
-import { Shadow } from '../../theme/shadows';
+import { ViewStyle } from 'react-native';
+import { Button } from 'react-native-paper';
 import * as Haptics from '../../services/device/haptics';
 
 interface PrimaryButtonProps {
@@ -18,48 +9,34 @@ interface PrimaryButtonProps {
   disabled?: boolean;
   loading?: boolean;
   style?: ViewStyle;
+  icon?: string;
 }
 
-export function PrimaryButton({ title, onPress, disabled, loading, style }: PrimaryButtonProps) {
-  const { colors } = useTheme();
-
+export function PrimaryButton({
+  title,
+  onPress,
+  disabled,
+  loading,
+  style,
+  icon,
+}: PrimaryButtonProps) {
   const handlePress = () => {
     Haptics.impactMedium();
     onPress();
   };
 
   return (
-    <TouchableOpacity
-      style={[
-        styles.button,
-        { backgroundColor: colors.primary },
-        Shadow.card,
-        disabled && { opacity: 0.5 },
-        style,
-      ]}
+    <Button
+      mode="contained"
       onPress={handlePress}
-      disabled={disabled || loading}
-      activeOpacity={0.8}
+      disabled={disabled}
+      loading={loading}
+      icon={icon}
+      style={style}
+      contentStyle={{ height: 52 }}
+      labelStyle={{ fontSize: 16, fontWeight: '500' }}
     >
-      {loading ? (
-        <ActivityIndicator color="#FFFFFF" />
-      ) : (
-        <Text style={[Typography.bodyText, styles.text]}>{title}</Text>
-      )}
-    </TouchableOpacity>
+      {title}
+    </Button>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    height: 52,
-    borderRadius: CornerRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.lg,
-  },
-  text: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-  },
-});

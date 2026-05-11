@@ -1,68 +1,213 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useTheme } from '../../theme';
-import { Spacing } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
-import { ElevatedCard } from '../../components/cards/ElevatedCard';
-import { EmergencyButton } from '../../components/buttons/EmergencyButton';
-import { SecondaryButton } from '../../components/buttons/SecondaryButton';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Text, Avatar, Button } from 'react-native-paper';
+import { useAppTheme, Spacing } from '../../theme';
 import { FastCheckStackParamList } from '../../types/navigation';
 
 type Props = NativeStackScreenProps<FastCheckStackParamList, 'Home'>;
 
-const FAST_CARDS = [
-  { letter: 'F', title: 'Face', description: 'Ask the person to smile. Does one side of the face droop?', icon: '😊' },
-  { letter: 'A', title: 'Arms', description: 'Ask the person to raise both arms. Does one arm drift downward?', icon: '💪' },
-  { letter: 'S', title: 'Speech', description: 'Ask the person to repeat a simple phrase. Is their speech slurred?', icon: '🗣️' },
-  { letter: 'T', title: 'Time', description: 'If you observe any of these signs, call 911 immediately.', icon: '⏰' },
+const SHAPE_LARGE = 28;
+const SHAPE_MEDIUM = 20;
+
+type FastCard = {
+  letter: string;
+  title: string;
+  description: string;
+  icon: string;
+  tone: 'primary' | 'secondary' | 'tertiary' | 'error';
+};
+
+const FAST_CARDS: FastCard[] = [
+  {
+    letter: 'F',
+    title: 'Face',
+    description: 'Smile — does one side droop?',
+    icon: 'emoticon-happy-outline',
+    tone: 'primary',
+  },
+  {
+    letter: 'A',
+    title: 'Arms',
+    description: 'Raise both arms — does one drift?',
+    icon: 'arm-flex',
+    tone: 'secondary',
+  },
+  {
+    letter: 'S',
+    title: 'Speech',
+    description: 'Repeat a phrase — slurred?',
+    icon: 'account-voice',
+    tone: 'tertiary',
+  },
+  {
+    letter: 'T',
+    title: 'Time',
+    description: 'Any sign — call 911 immediately',
+    icon: 'clock-alert-outline',
+    tone: 'error',
+  },
 ];
 
 export function HomeScreen({ navigation }: Props) {
-  const { colors } = useTheme();
+  const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
+
+  const tonePalette = (tone: FastCard['tone']) => {
+    switch (tone) {
+      case 'primary':
+        return {
+          bg: theme.colors.primaryContainer,
+          fg: theme.colors.onPrimaryContainer,
+          icon: theme.colors.primary,
+          onIcon: theme.colors.onPrimary,
+        };
+      case 'secondary':
+        return {
+          bg: theme.colors.secondaryContainer,
+          fg: theme.colors.onSecondaryContainer,
+          icon: theme.colors.secondary,
+          onIcon: theme.colors.onSecondary,
+        };
+      case 'tertiary':
+        return {
+          bg: theme.colors.tertiaryContainer,
+          fg: theme.colors.onTertiaryContainer,
+          icon: theme.colors.tertiary,
+          onIcon: theme.colors.onTertiary,
+        };
+      case 'error':
+        return {
+          bg: theme.colors.errorContainer,
+          fg: theme.colors.onErrorContainer,
+          icon: theme.colors.error,
+          onIcon: theme.colors.onError,
+        };
+    }
+  };
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.background }}
-      contentContainerStyle={styles.content}
+      style={{ flex: 1, backgroundColor: theme.colors.background }}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.md }]}
+      showsVerticalScrollIndicator={false}
     >
-      <View style={styles.hero}>
-        <Text style={styles.heroIcon}>🧠</Text>
-        <Text style={[Typography.pageTitle, { color: colors.text }]}>FAST Check</Text>
-        <Text style={[Typography.bodyText, { color: colors.textSecondary, textAlign: 'center', marginTop: Spacing.xs }]}>
-          A quick screening tool to help identify potential stroke signs
+      <LinearGradient
+        colors={[theme.colors.errorContainer, theme.colors.primaryContainer]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.hero}
+      >
+        <Avatar.Icon
+          icon="heart-pulse"
+          size={64}
+          style={{ backgroundColor: theme.colors.error }}
+          color={theme.colors.onError}
+        />
+        <Text
+          variant="displaySmall"
+          style={{ color: theme.colors.onErrorContainer, fontWeight: '700' }}
+        >
+          FAST Check
         </Text>
-      </View>
+        <Text
+          variant="bodyLarge"
+          style={{ color: theme.colors.onErrorContainer, opacity: 0.85 }}
+        >
+          A 60-second screening for stroke signs
+        </Text>
+      </LinearGradient>
 
-      <View style={styles.cards}>
-        {FAST_CARDS.map((card) => (
-          <ElevatedCard key={card.letter} style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.cardIcon}>{card.icon}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={[Typography.cardTitle, { color: colors.primary }]}>
-                  {card.letter} — {card.title}
-                </Text>
-                <Text style={[Typography.supporting, { color: colors.textSecondary, marginTop: 2 }]}>
-                  {card.description}
-                </Text>
+      <View style={styles.grid}>
+        {FAST_CARDS.map((card) => {
+          const tone = tonePalette(card.tone);
+          return (
+            <View
+              key={card.letter}
+              style={[styles.tile, { backgroundColor: tone.bg }]}
+            >
+              <View style={styles.tileTop}>
+                <Avatar.Text
+                  size={36}
+                  label={card.letter}
+                  labelStyle={{ fontWeight: '800', fontSize: 18 }}
+                  style={{ backgroundColor: tone.icon }}
+                  color={tone.onIcon}
+                />
+                <Avatar.Icon
+                  icon={card.icon}
+                  size={32}
+                  style={{ backgroundColor: 'transparent' }}
+                  color={tone.fg}
+                />
               </View>
+              <Text
+                variant="titleLarge"
+                style={{ color: tone.fg, fontWeight: '700' }}
+              >
+                {card.title}
+              </Text>
+              <Text variant="bodySmall" style={{ color: tone.fg, opacity: 0.8 }}>
+                {card.description}
+              </Text>
             </View>
-          </ElevatedCard>
-        ))}
+          );
+        })}
       </View>
 
-      <View style={styles.actions}>
-        <EmergencyButton
-          title="Run Check Now"
-          onPress={() => navigation.navigate('CheckFlow', { isPracticeMode: false })}
-        />
-        <SecondaryButton
-          title="Practice the Test"
-          onPress={() => navigation.navigate('PracticeMode')}
-          style={{ marginTop: Spacing.sm }}
-        />
-      </View>
+      <Pressable
+        onPress={() => navigation.navigate('CheckFlow', { isPracticeMode: false })}
+        style={({ pressed }) => [
+          styles.cta,
+          { transform: [{ scale: pressed ? 0.98 : 1 }] },
+        ]}
+      >
+        <LinearGradient
+          colors={[theme.colors.error, '#7A0007']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.ctaGradient}
+        >
+          <Avatar.Icon
+            icon="alert-octagon"
+            size={48}
+            style={{ backgroundColor: 'rgba(255,255,255,0.18)' }}
+            color={theme.colors.onError}
+          />
+          <View style={{ flex: 1 }}>
+            <Text
+              variant="titleLarge"
+              style={{ color: theme.colors.onError, fontWeight: '700' }}
+            >
+              Run Check Now
+            </Text>
+            <Text
+              variant="bodySmall"
+              style={{ color: theme.colors.onError, opacity: 0.9 }}
+            >
+              Guided face, arm, and speech assessment
+            </Text>
+          </View>
+          <Avatar.Icon
+            icon="arrow-right"
+            size={32}
+            style={{ backgroundColor: 'transparent' }}
+            color={theme.colors.onError}
+          />
+        </LinearGradient>
+      </Pressable>
+
+      <Button
+        mode="outlined"
+        icon="school-outline"
+        onPress={() => navigation.navigate('PracticeMode')}
+        contentStyle={{ height: 52 }}
+        style={styles.practiceBtn}
+      >
+        Practice the Test
+      </Button>
     </ScrollView>
   );
 }
@@ -70,32 +215,46 @@ export function HomeScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   content: {
     padding: Spacing.md,
-    paddingBottom: Spacing.xxl,
+    paddingBottom: 130,
+    gap: Spacing.md,
   },
   hero: {
-    alignItems: 'center',
-    paddingVertical: Spacing.xl,
-  },
-  heroIcon: {
-    fontSize: 72,
-    marginBottom: Spacing.sm,
-  },
-  cards: {
+    borderRadius: SHAPE_LARGE,
+    padding: Spacing.lg,
     gap: Spacing.sm,
-    marginTop: Spacing.md,
+    alignItems: 'flex-start',
   },
-  card: {
-    marginBottom: 0,
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
   },
-  cardHeader: {
+  tile: {
+    flexBasis: '48%',
+    flexGrow: 1,
+    borderRadius: SHAPE_MEDIUM,
+    padding: Spacing.md,
+    gap: Spacing.xs,
+    minHeight: 140,
+  },
+  tileTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm,
+    justifyContent: 'space-between',
+    marginBottom: Spacing.xs,
   },
-  cardIcon: {
-    fontSize: 32,
+  cta: {
+    borderRadius: SHAPE_LARGE,
+    overflow: 'hidden',
+    marginTop: Spacing.sm,
   },
-  actions: {
-    marginTop: Spacing.xl,
+  ctaGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    padding: Spacing.lg,
+  },
+  practiceBtn: {
+    borderRadius: 999,
   },
 });

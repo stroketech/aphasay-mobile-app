@@ -6,6 +6,7 @@ import { buildContext } from './contextInjection';
 import { ReconstructionResult, ConfidenceTier, PatientProfile, FamilyMember, ConversationSession } from '../../types/models';
 import { AIConstants } from '../../config/constants';
 import * as Speech from 'expo-speech';
+import { playFromArrayBuffer } from '../device/audioPlayback';
 
 export interface PipelineResult {
   transcription: string;
@@ -62,7 +63,7 @@ export async function speakText(
   if (clonedVoiceId) {
     try {
       const audioData = await synthesizeWithClonedVoice(text, clonedVoiceId);
-      // TODO: Play audio data using expo-av
+      await playFromArrayBuffer(audioData);
       return;
     } catch {
       // Fall through to OpenAI TTS
@@ -72,7 +73,7 @@ export async function speakText(
   // Priority 2: OpenAI TTS
   try {
     const audioData = await synthesizeSpeech(text, ttsVoice as any);
-    // TODO: Play audio data using expo-av
+    await playFromArrayBuffer(audioData);
     return;
   } catch {
     // Fall through to on-device TTS

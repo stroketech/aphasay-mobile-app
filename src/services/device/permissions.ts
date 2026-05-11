@@ -1,55 +1,50 @@
-import { VisionCamera } from 'react-native-vision-camera';
+import { Camera } from 'react-native-vision-camera';
 import * as Location from 'expo-location';
 
 export type PermissionStatus = 'granted' | 'denied' | 'undetermined';
 
-function mapVisionCameraStatus(status: string): PermissionStatus {
-  if (status === 'authorized') return 'granted';
+function mapVisionStatus(status: string): PermissionStatus {
+  if (status === 'granted') return 'granted';
   if (status === 'not-determined') return 'undetermined';
-  return 'denied';
-}
-
-function mapExpoStatus(granted: boolean, canAskAgain: boolean, status: string): PermissionStatus {
-  if (granted || status === 'granted') return 'granted';
-  if (status === 'undetermined') return 'undetermined';
+  // Treats both 'denied' and 'restricted' as denied for UI purposes.
   return 'denied';
 }
 
 // Camera
 
 export async function getCameraStatus(): Promise<PermissionStatus> {
-  const status = VisionCamera.cameraPermissionStatus;
-  return mapVisionCameraStatus(status);
+  return mapVisionStatus(Camera.getCameraPermissionStatus());
 }
 
 export async function requestCamera(): Promise<boolean> {
-  return VisionCamera.requestCameraPermission();
+  const result = await Camera.requestCameraPermission();
+  return result === 'granted';
 }
 
 // Microphone
 
 export async function getMicrophoneStatus(): Promise<PermissionStatus> {
-  const status = VisionCamera.microphonePermissionStatus;
-  return mapVisionCameraStatus(status);
+  return mapVisionStatus(Camera.getMicrophonePermissionStatus());
 }
 
 export async function requestMicrophone(): Promise<boolean> {
-  return VisionCamera.requestMicrophonePermission();
+  const result = await Camera.requestMicrophonePermission();
+  return result === 'granted';
 }
 
 // Location
 
 export async function getLocationStatus(): Promise<PermissionStatus> {
-  const { status, granted, canAskAgain } = await Location.getForegroundPermissionsAsync();
-  return mapExpoStatus(granted, canAskAgain, status);
+  const { status } = await Location.getForegroundPermissionsAsync();
+  if (status === 'granted') return 'granted';
+  if (status === 'undetermined') return 'undetermined';
+  return 'denied';
 }
 
 export async function requestLocation(): Promise<boolean> {
   const { granted } = await Location.requestForegroundPermissionsAsync();
   return granted;
 }
-
-// Speech Recognition — handled by expo-speech-recognition at usage time
 
 /**
  * Request all permissions needed for the FAST Check flow.

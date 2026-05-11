@@ -1,35 +1,19 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, ViewStyle } from 'react-native';
-import { useTheme } from '../../theme';
-import { Typography } from '../../theme/typography';
+import { ViewStyle } from 'react-native';
+import { Button } from 'react-native-paper';
 
 interface TextButtonProps {
   title: string;
   onPress: () => void;
   disabled?: boolean;
   style?: ViewStyle;
+  icon?: string;
 }
 
-export function TextButton({ title, onPress, disabled, style }: TextButtonProps) {
-  const { colors } = useTheme();
-
+export function TextButton({ title, onPress, disabled, style, icon }: TextButtonProps) {
   return (
-    <TouchableOpacity
-      style={[styles.button, disabled && { opacity: 0.5 }, style]}
-      onPress={onPress}
-      disabled={disabled}
-      activeOpacity={0.6}
-    >
-      <Text style={[Typography.bodyText, { color: colors.primary }]}>{title}</Text>
-    </TouchableOpacity>
+    <Button mode="text" onPress={onPress} disabled={disabled} icon={icon} style={style}>
+      {title}
+    </Button>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-  },
-});

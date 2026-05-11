@@ -1,48 +1,49 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { StyleSheet, ScrollView } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useTheme } from '../../theme';
-import { Spacing, CornerRadius } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
-import { ElevatedCard } from '../../components/cards/ElevatedCard';
+import { Text, Card, List, Divider } from 'react-native-paper';
+import { useAppTheme, Spacing } from '../../theme';
 import { AphaSayStackParamList } from '../../types/navigation';
 
 type Props = NativeStackScreenProps<AphaSayStackParamList, 'MultiOption'>;
 
 export function MultiOptionScreen({ navigation, route }: Props) {
-  const { colors } = useTheme();
-  const { alternatives, original } = route.params;
+  const theme = useAppTheme();
+  const { alternatives } = route.params;
 
-  const handleSelect = (text: string) => {
-    // In production: speak selected alternative via TTS
+  const handleSelect = (_text: string) => {
     navigation.goBack();
   };
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{ flex: 1, backgroundColor: theme.colors.background }}
       contentContainerStyle={styles.content}
     >
-      <Text style={[Typography.sectionTitle, { color: colors.text }]}>Did you mean...</Text>
-      <Text style={[Typography.bodyText, { color: colors.textSecondary, marginTop: Spacing.xs }]}>
+      <Text variant="headlineMedium">Did you mean…</Text>
+      <Text
+        variant="bodyMedium"
+        style={{ color: theme.colors.onSurfaceVariant, marginTop: Spacing.xs }}
+      >
         Select the option that best matches what you intended
       </Text>
 
-      <View style={styles.options}>
-        {alternatives.map((alt, i) => (
-          <TouchableOpacity key={i} onPress={() => handleSelect(alt)} activeOpacity={0.7}>
-            <ElevatedCard style={styles.option}>
-              <Text style={[Typography.largeBody, { color: colors.text }]}>{alt}</Text>
-            </ElevatedCard>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <Card mode="contained" style={{ marginTop: Spacing.lg }}>
+        {alternatives.flatMap((alt, i) => [
+          <List.Item
+            key={`item-${i}`}
+            title={alt}
+            titleNumberOfLines={3}
+            left={(props) => <List.Icon {...props} icon="chevron-right" />}
+            onPress={() => handleSelect(alt)}
+          />,
+          i < alternatives.length - 1 ? <Divider key={`div-${i}`} /> : null,
+        ])}
+      </Card>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   content: { padding: Spacing.md, paddingBottom: Spacing.xxl },
-  options: { gap: Spacing.sm, marginTop: Spacing.lg },
-  option: { marginBottom: 0 },
 });

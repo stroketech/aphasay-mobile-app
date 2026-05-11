@@ -1,34 +1,24 @@
 import React from 'react';
-import { View, StyleSheet, ViewStyle } from 'react-native';
-import { useTheme } from '../../theme';
-import { Spacing, CornerRadius } from '../../theme/spacing';
-import { Shadow } from '../../theme/shadows';
+import { ViewStyle, StyleSheet } from 'react-native';
+import { Card } from 'react-native-paper';
+import { Spacing } from '../../theme/spacing';
 
 interface ElevatedCardProps {
   children: React.ReactNode;
   style?: ViewStyle;
+  onPress?: () => void;
 }
 
-export function ElevatedCard({ children, style }: ElevatedCardProps) {
-  const { colors } = useTheme();
-
+export function ElevatedCard({ children, style, onPress }: ElevatedCardProps) {
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: colors.surfaceBackground },
-        Shadow.card,
-        style,
-      ]}
-    >
-      {children}
-    </View>
+    <Card mode="elevated" style={style} onPress={onPress}>
+      <Card.Content style={styles.content}>{children}</Card.Content>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: CornerRadius.lg,
-    padding: Spacing.md,
+  content: {
+    paddingVertical: Spacing.md,
   },
 });

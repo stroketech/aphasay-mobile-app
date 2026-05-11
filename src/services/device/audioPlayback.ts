@@ -1,7 +1,11 @@
-import { Audio, AVPlaybackStatus } from 'expo-av';
+import {
+  createAudioPlayer,
+  setAudioModeAsync,
+  type AudioPlayer,
+} from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 
-let sound: Audio.Sound | null = null;
+let player: AudioPlayer | null = null;
 
 /**
  * Play audio from a URI and await completion.
@@ -9,31 +13,38 @@ let sound: Audio.Sound | null = null;
 export async function playFromURI(uri: string): Promise<void> {
   await stop();
 
-  await Audio.setAudioModeAsync({
-    allowsRecordingIOS: false,
-    playsInSilentModeIOS: true,
+  await setAudioModeAsync({
+    playsInSilentMode: true,
+    allowsRecording: false,
   });
 
-  const { sound: s } = await Audio.Sound.createAsync({ uri });
-  sound = s;
-
   return new Promise<void>((resolve) => {
-    s.setOnPlaybackStatusUpdate((status: AVPlaybackStatus) => {
-      if (status.isLoaded && status.didJustFinish) {
-        s.unloadAsync();
-        sound = null;
+    const p = createAudioPlayer(uri);
+    player = p;
+
+    const sub = p.addListener('playbackStatusUpdate', (status) => {
+      if (status.didJustFinish) {
+        sub.remove();
+        if (player === p) {
+          p.remove();
+          player = null;
+        }
         resolve();
       }
     });
-    s.playAsync();
+
+    p.play();
   });
 }
 
 /**
  * Play audio from an ArrayBuffer (e.g. from TTS API response).
- * Writes to a temp file since expo-av needs a URI.
+ * Writes to a temp file since expo-audio needs a URI.
  */
-export async function playFromArrayBuffer(buffer: ArrayBuffer, ext: string = '.mp3'): Promise<void> {
+export async function playFromArrayBuffer(
+  buffer: ArrayBuffer,
+  ext: string = '.mp3',
+): Promise<void> {
   const tempFile = new File(Paths.cache, `playback_${Date.now()}${ext}`);
   const bytes = new Uint8Array(buffer);
   tempFile.write(bytes);
@@ -44,17 +55,17 @@ export async function playFromArrayBuffer(buffer: ArrayBuffer, ext: string = '.m
  * Stop current playback immediately.
  */
 export async function stop(): Promise<void> {
-  if (sound) {
+  if (player) {
     try {
-      await sound.stopAsync();
-      await sound.unloadAsync();
+      player.pause();
+      player.remove();
     } catch {
-      // Already unloaded
+      // Already released
     }
-    sound = null;
+    player = null;
   }
 }
 
 export function isPlaying(): boolean {
-  return sound !== null;
+  return player !== null;
 }

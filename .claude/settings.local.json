@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm view *)",
+      "Bash(npm ls *)",
+      "Bash(npm install *)",
+      "Bash(npx ctx7@latest *)",
+      "Bash(MSYS_NO_PATHCONV=1 npx ctx7@latest *)",
+      "Bash(npx tsc *)",
+      "PowerShell(npx ctx7@latest docs /zoontek/react-native-edge-to-edge \"translucent semi-transparent system bar status bar configure SystemBars setup bare React Native\")",
+      "PowerShell(npx ctx7@latest docs /facebook/react-native-website \"StatusBar translucent backgroundColor Android edge to edge deprecated current API\")",
+      "PowerShell(npx ctx7@latest library \"expo-audio\" \"AudioPlayer AudioRecorder imperative API migration from expo-av\")"
+    ]
+  }
+}

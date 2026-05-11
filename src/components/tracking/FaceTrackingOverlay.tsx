@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import Svg, { Circle, Polyline, Line, Ellipse, Text as SvgText, G } from 'react-native-svg';
+import { framePointToView } from 'react-native-mediapipe';
 import { Point2D } from '../../services/vision/oneEuroFilter';
 import {
   LIP_OUTER_INDICES,
@@ -26,28 +27,48 @@ interface FaceTrackingOverlayProps {
   landmarks: Point2D[];
   viewWidth: number;
   viewHeight: number;
+  frameWidth: number;
+  frameHeight: number;
   jawOpeningPct: number;
   lipSpreadPct: number;
   layers: TrackingLayers;
-  mirrored?: boolean;
+  /**
+   * Set true for the front (selfie) camera.
+   *
+   * Coordinate pipeline:
+   *   - vision-camera always mirrors the SELFIE PREVIEW horizontally
+   *     (per its v4 ORIENTATION docs), but the FRAME PROCESSOR receives
+   *     the raw, un-mirrored sensor frame. The two mirrors cancel, so we
+   *     leave x untouched.
+   *   - On Android the sensor frame arrives with the y axis inverted
+     *     relative to the preview, so we flip y for the front camera.
+   *   - framePointToView handles aspect-ratio cover-crop scale + offset.
+   */
+  isFrontCamera?: boolean;
 }
 
 export function FaceTrackingOverlay({
   landmarks,
   viewWidth,
   viewHeight,
+  frameWidth,
+  frameHeight,
   jawOpeningPct,
   lipSpreadPct,
   layers,
-  mirrored = true,
+  isFrontCamera = false,
 }: FaceTrackingOverlayProps) {
-  // Convert normalized (0-1) coords to pixel coords
   const toPixel = useMemo(() => {
-    return (lm: Point2D) => ({
-      x: mirrored ? viewWidth - lm.x * viewWidth : lm.x * viewWidth,
-      y: lm.y * viewHeight,
-    });
-  }, [viewWidth, viewHeight, mirrored]);
+    const frameDims = { width: frameWidth, height: frameHeight };
+    const viewDims = { width: viewWidth, height: viewHeight };
+    return (lm: Point2D) => {
+      const framePixel = {
+        x: lm.x * frameWidth,
+        y: (isFrontCamera ? 1 - lm.y : lm.y) * frameHeight,
+      };
+      return framePointToView(framePixel, frameDims, viewDims, 'cover', false);
+    };
+  }, [viewWidth, viewHeight, frameWidth, frameHeight, isFrontCamera]);
 
   // Pre-compute all point sets
   const outerLipPoints = useMemo(

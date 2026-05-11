@@ -4,11 +4,22 @@ import { CheckResult, TriageSession, ConversationSession, QuickPhrase } from './
 // ── Root Stack ──
 export type RootStackParamList = {
   Disclaimer: undefined;
+  Onboarding: NavigatorScreenParams<OnboardingStackParamList>;
   MainTabs: NavigatorScreenParams<MainTabParamList>;
+};
+
+// ── Onboarding Stack ──
+export type OnboardingStackParamList = {
+  Welcome: undefined;
+  RoleSelect: undefined;
+  Permissions: undefined;
+  ProfileSetup: undefined;
+  Complete: undefined;
 };
 
 // ── Main Tab Navigator ──
 export type MainTabParamList = {
+  Dashboard: undefined;
   FASTCheck: NavigatorScreenParams<FastCheckStackParamList>;
   Speak: NavigatorScreenParams<AphaSayStackParamList>;
   Selfi: NavigatorScreenParams<SelfiStackParamList>;
@@ -37,7 +48,6 @@ export type AphaSayStackParamList = {
   SessionDetail: { session: ConversationSession };
   ProgressDashboard: undefined;
   CaregiverDashboard: undefined;
-  VoiceCloneSetup: undefined;
   PatientProfileSetup: undefined;
 };
 
@@ -51,5 +61,5 @@ export type SelfiStackParamList = {
 
 // ── Settings Stack ──
 export type SettingsStackParamList = {
-  Settings: undefined;
+  SettingsHome: undefined;
 };

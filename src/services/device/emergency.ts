@@ -40,7 +40,7 @@ export async function callEmergencyServices(): Promise<void> {
  */
 export function buildSMSBody(session: TriageSession, location: AppLocation | null): string {
   let body = 'POSSIBLE STROKE ALERT\n\n';
-  body += 'AphaSay FAST Check observed potential stroke signs.\n\n';
+  body += 'I just ran an AphaSay self-FAST check and it flagged potential stroke signs.\n\n';
 
   const flagged = getFlaggedResults(session);
   if (flagged.length > 0) {
@@ -74,23 +74,36 @@ export function buildSMSBody(session: TriageSession, location: AppLocation | nul
  */
 export function buildDispatcherScript(session: TriageSession, location: AppLocation | null): string {
   let script = 'Read this to the dispatcher:\n\n';
-  script += '"I think someone is having a stroke.\n\n';
+  script += '"I think I may be having a stroke.\n\n';
 
   const flagged = getFlaggedResults(session);
-  const flaggedTypes = flagged.map((r) => r.type);
+  const byType = new Map<CheckType, CheckResult>();
+  for (const r of flagged) byType.set(r.type, r);
 
-  if (flaggedTypes.includes(CheckType.Face)) {
-    script += 'Their face is drooping on one side.\n';
+  const face = byType.get(CheckType.Face);
+  if (face) {
+    const pct = face.rawScore !== undefined
+      ? ` (mouth/eye asymmetry ${(face.rawScore * 100).toFixed(0)}%)`
+      : '';
+    script += `My face is drooping on one side${pct}.\n`;
   }
-  if (flaggedTypes.includes(CheckType.Arms)) {
-    script += 'One of their arms is drifting down when raised.\n';
+  const arms = byType.get(CheckType.Arms);
+  if (arms) {
+    const pct = arms.rawScore !== undefined
+      ? ` (wrist drift ${(arms.rawScore * 100).toFixed(0)}%)`
+      : '';
+    script += `One of my arms drifts down when I raise both${pct}.\n`;
   }
-  if (flaggedTypes.includes(CheckType.Speech)) {
-    script += 'Their speech is slurred or difficult to understand.\n';
+  const speech = byType.get(CheckType.Speech);
+  if (speech) {
+    const pct = speech.rawScore !== undefined
+      ? ` (speech only ${(speech.rawScore * 100).toFixed(0)}% similar to the target phrase)`
+      : '';
+    script += `My speech is slurred or difficult to understand${pct}.\n`;
   }
 
   if (location) {
-    script += `\nWe are located at coordinates ${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}.\n`;
+    script += `\nI am located at coordinates ${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}.\n`;
   }
 
   script += '\nPlease send help immediately."';

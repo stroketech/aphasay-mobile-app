@@ -1,30 +1,35 @@
 import React from 'react';
-import { View, Text, StyleSheet, FlatList } from 'react-native';
+import { View, StyleSheet, FlatList } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useTheme } from '../../theme';
-import { Spacing } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
-import { ElevatedCard } from '../../components/cards/ElevatedCard';
+import { Text, Card, Avatar } from 'react-native-paper';
+import { useAppTheme, Spacing } from '../../theme';
 import { ConfidenceBadge } from '../../components/feedback/ConfidenceBadge';
 import { useSessionStore } from '../../stores/useSessionStore';
 import { formatDate, formatTime } from '../../utils/formatters';
 import { AphaSayStackParamList } from '../../types/navigation';
-import { TouchableOpacity } from 'react-native';
 
 type Props = NativeStackScreenProps<AphaSayStackParamList, 'SessionHistory'>;
 
 export function SessionHistoryScreen({ navigation }: Props) {
-  const { colors } = useTheme();
+  const theme = useAppTheme();
   const sessions = useSessionStore((s) => s.sessions);
 
   if (sessions.length === 0) {
     return (
-      <View style={[styles.empty, { backgroundColor: colors.background }]}>
-        <Text style={{ fontSize: 56 }}>📭</Text>
-        <Text style={[Typography.sectionTitle, { color: colors.text, marginTop: Spacing.md }]}>
+      <View style={[styles.empty, { backgroundColor: theme.colors.background }]}>
+        <Avatar.Icon
+          icon="inbox-outline"
+          size={80}
+          style={{ backgroundColor: theme.colors.secondaryContainer }}
+          color={theme.colors.onSecondaryContainer}
+        />
+        <Text variant="headlineSmall" style={{ marginTop: Spacing.md }}>
           No sessions yet
         </Text>
-        <Text style={[Typography.bodyText, { color: colors.textSecondary, textAlign: 'center' }]}>
+        <Text
+          variant="bodyMedium"
+          style={{ color: theme.colors.onSurfaceVariant, textAlign: 'center', marginTop: Spacing.xs }}
+        >
           Your conversation history will appear here
         </Text>
       </View>
@@ -33,26 +38,23 @@ export function SessionHistoryScreen({ navigation }: Props) {
 
   return (
     <FlatList
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{ flex: 1, backgroundColor: theme.colors.background }}
       contentContainerStyle={styles.content}
       data={sessions}
       keyExtractor={(item) => item.id}
+      ItemSeparatorComponent={() => <View style={{ height: Spacing.sm }} />}
       renderItem={({ item }) => (
-        <TouchableOpacity onPress={() => navigation.navigate('SessionDetail', { session: item })}>
-          <ElevatedCard style={styles.card}>
-            <View style={styles.row}>
-              <View style={{ flex: 1 }}>
-                <Text style={[Typography.cardTitle, { color: colors.text }]} numberOfLines={1}>
-                  {item.reconstructedText || 'No reconstruction'}
-                </Text>
-                <Text style={[Typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
-                  {formatDate(item.timestamp)} at {formatTime(item.timestamp)}
-                </Text>
-              </View>
-              <ConfidenceBadge tier={item.confidenceTier} confidence={item.confidence} />
-            </View>
-          </ElevatedCard>
-        </TouchableOpacity>
+        <Card mode="elevated" onPress={() => navigation.navigate('SessionDetail', { session: item })}>
+          <Card.Title
+            title={item.reconstructedText || 'No reconstruction'}
+            titleNumberOfLines={1}
+            subtitle={`${formatDate(item.timestamp)} at ${formatTime(item.timestamp)}`}
+            left={(props) => <Avatar.Icon {...props} icon="message-text-outline" />}
+          />
+          <Card.Content>
+            <ConfidenceBadge tier={item.confidenceTier} confidence={item.confidence} />
+          </Card.Content>
+        </Card>
       )}
     />
   );
@@ -68,13 +70,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: Spacing.lg,
-  },
-  card: {
-    marginBottom: Spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
   },
 });

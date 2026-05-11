@@ -35,10 +35,10 @@ export type TTSVoice = (typeof TTSVoices)[number];
 
 export const DisclaimerCopy = {
   title: 'Important Disclaimer',
-  body: `This app is designed to help identify potential signs of stroke using the FAST method (Face, Arms, Speech, Time). It is NOT a medical device and should NOT be used as a substitute for professional medical evaluation.
+  body: `This app helps you self-screen for signs of stroke using the FAST method (Face, Arms, Speech, Time). It is NOT a medical device and is NOT a substitute for professional medical evaluation.
 
-If you or someone else is experiencing symptoms of a stroke, call 911 (or your local emergency number) immediately.
+If you suspect a stroke — yours or someone else's — call 911 (or your local emergency number) immediately. Do not wait for the test to finish.
 
-This app is intended for educational and screening purposes only. Results should not be considered a medical diagnosis. Always seek immediate medical attention if stroke is suspected.`,
+To run the speech test, your audio is sent to OpenAI for transcription. All other tests run on your device. Results should not be considered a medical diagnosis. Always seek immediate medical attention if stroke is suspected.`,
   acknowledgeButton: 'I Understand',
 } as const;

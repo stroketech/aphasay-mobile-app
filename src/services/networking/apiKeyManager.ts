@@ -4,12 +4,27 @@ import { supabase } from '../../config/supabase';
 const OPENAI_KEY = 'openai_api_key';
 const ELEVENLABS_KEY = 'elevenlabs_api_key';
 
+const envOpenAIKey = process.env.EXPO_PUBLIC_OPENAI_KEY;
+const envElevenLabsKey = process.env.EXPO_PUBLIC_ELEVENLABS_KEY;
+
 export async function getOpenAIKey(): Promise<string | null> {
-  return SecureStore.getItemAsync(OPENAI_KEY);
+  const stored = await SecureStore.getItemAsync(OPENAI_KEY);
+  if (stored) return stored;
+  if (envOpenAIKey) {
+    await SecureStore.setItemAsync(OPENAI_KEY, envOpenAIKey);
+    return envOpenAIKey;
+  }
+  return null;
 }
 
 export async function getElevenLabsKey(): Promise<string | null> {
-  return SecureStore.getItemAsync(ELEVENLABS_KEY);
+  const stored = await SecureStore.getItemAsync(ELEVENLABS_KEY);
+  if (stored) return stored;
+  if (envElevenLabsKey) {
+    await SecureStore.setItemAsync(ELEVENLABS_KEY, envElevenLabsKey);
+    return envElevenLabsKey;
+  }
+  return null;
 }
 
 export async function setOpenAIKey(key: string): Promise<void> {
@@ -23,6 +38,22 @@ export async function setElevenLabsKey(key: string): Promise<void> {
 export async function clearKeys(): Promise<void> {
   await SecureStore.deleteItemAsync(OPENAI_KEY);
   await SecureStore.deleteItemAsync(ELEVENLABS_KEY);
+}
+
+/**
+ * Pre-seed SecureStore from EXPO_PUBLIC_* env vars when present. Safe to call
+ * eagerly on app start — it only writes if SecureStore is currently empty,
+ * so a key set later via the settings flow or backend fetch wins.
+ */
+export async function seedKeysFromEnv(): Promise<void> {
+  if (envOpenAIKey) {
+    const existing = await SecureStore.getItemAsync(OPENAI_KEY);
+    if (!existing) await SecureStore.setItemAsync(OPENAI_KEY, envOpenAIKey);
+  }
+  if (envElevenLabsKey) {
+    const existing = await SecureStore.getItemAsync(ELEVENLABS_KEY);
+    if (!existing) await SecureStore.setItemAsync(ELEVENLABS_KEY, envElevenLabsKey);
+  }
 }
 
 export async function fetchKeysFromBackend(): Promise<{ openai?: string; elevenlabs?: string }> {

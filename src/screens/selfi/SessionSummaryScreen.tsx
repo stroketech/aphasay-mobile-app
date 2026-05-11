@@ -1,24 +1,22 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useTheme } from '../../theme';
-import { Spacing } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
-import { PrimaryButton } from '../../components/buttons/PrimaryButton';
-import { ElevatedCard } from '../../components/cards/ElevatedCard';
-import { FlatCard } from '../../components/cards/FlatCard';
+import { Text, Card, Avatar, Button } from 'react-native-paper';
+import { useAppTheme, Spacing } from '../../theme';
 import { useSelfiStore } from '../../stores/useSelfiStore';
 import { SelfiStackParamList } from '../../types/navigation';
 
 type Props = NativeStackScreenProps<SelfiStackParamList, 'SessionSummary'>;
 
-export function SessionSummaryScreen({ navigation, route }: Props) {
-  const { colors } = useTheme();
-  const { sessionId } = route.params;
+export function SessionSummaryScreen({ navigation }: Props) {
+  const theme = useAppTheme();
   const repHistory = useSelfiStore((s) => s.repHistory);
   const incrementSessionCount = useSelfiStore((s) => s.incrementSessionCount);
   const repCount = repHistory.length;
-  const averageScore = repCount > 0 ? repHistory.reduce((sum, r) => sum + r.jawOpeningPx, 0) / repCount : 0;
+  const averageScore =
+    repCount > 0
+      ? repHistory.reduce((sum, r) => sum + r.jawOpeningPx, 0) / repCount
+      : 0;
 
   const handleDone = () => {
     incrementSessionCount();
@@ -27,36 +25,66 @@ export function SessionSummaryScreen({ navigation, route }: Props) {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{ flex: 1, backgroundColor: theme.colors.background }}
       contentContainerStyle={styles.content}
     >
       <View style={styles.header}>
-        <Text style={{ fontSize: 64 }}>🎉</Text>
-        <Text style={[Typography.pageTitle, { color: colors.success }]}>Session Complete</Text>
+        <Avatar.Icon
+          icon="party-popper"
+          size={96}
+          style={{ backgroundColor: theme.custom.successContainer }}
+          color={theme.custom.success}
+        />
+        <Text variant="headlineLarge" style={[styles.title, { color: theme.custom.success }]}>
+          Session Complete
+        </Text>
       </View>
 
       <View style={styles.grid}>
-        <ElevatedCard style={styles.statCard}>
-          <Text style={[Typography.largeTitle, { color: colors.primary }]}>{repCount}</Text>
-          <Text style={[Typography.caption, { color: colors.textSecondary }]}>Reps</Text>
-        </ElevatedCard>
-        <ElevatedCard style={styles.statCard}>
-          <Text style={[Typography.largeTitle, { color: colors.primary }]}>
-            {Math.round(averageScore)}
-          </Text>
-          <Text style={[Typography.caption, { color: colors.textSecondary }]}>Avg Score</Text>
-        </ElevatedCard>
+        <Card mode="elevated" style={styles.statCard}>
+          <Card.Content style={styles.statContent}>
+            <Text variant="displaySmall" style={{ color: theme.colors.primary }}>
+              {repCount}
+            </Text>
+            <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+              Reps
+            </Text>
+          </Card.Content>
+        </Card>
+        <Card mode="elevated" style={styles.statCard}>
+          <Card.Content style={styles.statContent}>
+            <Text variant="displaySmall" style={{ color: theme.colors.primary }}>
+              {Math.round(averageScore)}
+            </Text>
+            <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+              Avg Score
+            </Text>
+          </Card.Content>
+        </Card>
       </View>
 
-      <FlatCard style={{ marginTop: Spacing.lg }}>
-        <Text style={[Typography.cardTitle, { color: colors.text }]}>AI Coach Note</Text>
-        <Text style={[Typography.bodyText, { color: colors.textSecondary, marginTop: Spacing.xs, lineHeight: 22 }]}>
-          Good session! Your jaw opening consistency is improving. Focus on maintaining symmetry
-          during the /a:/ sound — try to keep both sides of your mouth equally open.
-        </Text>
-      </FlatCard>
+      <Card mode="contained" style={{ marginTop: Spacing.lg }}>
+        <Card.Title
+          title="AI Coach Note"
+          left={(props) => <Avatar.Icon {...props} icon="lightbulb-on-outline" />}
+        />
+        <Card.Content>
+          <Text variant="bodyLarge" style={{ lineHeight: 24 }}>
+            Good session! Your jaw opening consistency is improving. Focus on maintaining
+            symmetry during the /a:/ sound — try to keep both sides of your mouth equally open.
+          </Text>
+        </Card.Content>
+      </Card>
 
-      <PrimaryButton title="Done" onPress={handleDone} style={{ marginTop: Spacing.xl }} />
+      <Button
+        mode="contained"
+        icon="check"
+        onPress={handleDone}
+        style={{ marginTop: Spacing.xl }}
+        contentStyle={{ height: 52 }}
+      >
+        Done
+      </Button>
     </ScrollView>
   );
 }
@@ -64,6 +92,8 @@ export function SessionSummaryScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   content: { padding: Spacing.md, paddingBottom: Spacing.xxl },
   header: { alignItems: 'center', paddingVertical: Spacing.xl },
+  title: { marginTop: Spacing.md, textAlign: 'center' },
   grid: { flexDirection: 'row', gap: Spacing.sm },
-  statCard: { flex: 1, alignItems: 'center' },
+  statCard: { flex: 1 },
+  statContent: { alignItems: 'center', paddingVertical: Spacing.sm },
 });

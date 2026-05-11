@@ -1,15 +1,19 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from 'react-native-paper';
 import { useRoute } from '@react-navigation/native';
-import { Spacing, Typography } from '../theme';
+import { useAppTheme, Spacing } from '../theme';
 
 export function PlaceholderScreen() {
   const route = useRoute();
+  const theme = useAppTheme();
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>{route.name}</Text>
-      <Text style={styles.subtitle}>Screen placeholder</Text>
+    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <Text variant="headlineMedium">{route.name}</Text>
+      <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+        Screen placeholder
+      </Text>
     </View>
   );
 }
@@ -19,14 +23,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F2F2F7',
     padding: Spacing.lg,
-  },
-  title: {
-    ...Typography.pageTitle,
-    marginBottom: Spacing.sm,
-  },
-  subtitle: {
-    ...Typography.supporting,
+    gap: Spacing.sm,
   },
 });

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { useTheme } from '../../theme';
+import { useAppTheme } from '../../theme';
 
 interface WaveformProps {
   levels: number[];
@@ -9,9 +9,8 @@ interface WaveformProps {
 }
 
 export function Waveform({ levels, barCount = 40, height = 60 }: WaveformProps) {
-  const { colors } = useTheme();
+  const theme = useAppTheme();
 
-  // Show the last N levels, pad with zeros if not enough
   const displayLevels = levels.slice(-barCount);
   while (displayLevels.length < barCount) {
     displayLevels.unshift(0);
@@ -28,7 +27,7 @@ export function Waveform({ levels, barCount = 40, height = 60 }: WaveformProps) 
               styles.bar,
               {
                 height: barHeight,
-                backgroundColor: colors.primary,
+                backgroundColor: theme.colors.primary,
                 opacity: 0.4 + level * 0.6,
               },
             ]}

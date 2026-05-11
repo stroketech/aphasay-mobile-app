@@ -1,100 +1,75 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useTheme } from '../../theme';
-import { Spacing, CornerRadius } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
-import { PrimaryButton } from '../../components/buttons/PrimaryButton';
-import { TextButton } from '../../components/buttons/TextButton';
-import { FlatCard } from '../../components/cards/FlatCard';
+import { Text, Avatar, Card, List, Button, Divider } from 'react-native-paper';
+import { useAppTheme, Spacing } from '../../theme';
 import { FastCheckStackParamList } from '../../types/navigation';
 
 type Props = NativeStackScreenProps<FastCheckStackParamList, 'PracticeMode'>;
 
 const PRACTICE_STEPS = [
-  { label: 'Face Check', duration: '10 seconds', icon: '😊' },
-  { label: 'Arm Check', duration: '10 seconds', icon: '💪' },
-  { label: 'Speech Check', duration: '15 seconds', icon: '🗣️' },
+  { label: 'Face Check', duration: '10 seconds', icon: 'emoticon-happy-outline' },
+  { label: 'Arm Check', duration: '10 seconds', icon: 'arm-flex' },
+  { label: 'Speech Check', duration: '15 seconds', icon: 'account-voice' },
 ];
 
 export function PracticeModeScreen({ navigation }: Props) {
-  const { colors } = useTheme();
+  const theme = useAppTheme();
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{ flex: 1, backgroundColor: theme.colors.background }}
       contentContainerStyle={styles.content}
     >
       <View style={styles.header}>
-        <Text style={styles.icon}>🎯</Text>
-        <Text style={[Typography.pageTitle, { color: colors.warning }]}>Practice Mode</Text>
+        <Avatar.Icon
+          icon="school-outline"
+          size={96}
+          style={{ backgroundColor: theme.custom.warningContainer }}
+          color={theme.custom.onWarningContainer}
+        />
+        <Text variant="headlineLarge" style={[styles.title, { color: theme.custom.warning }]}>
+          Practice Mode
+        </Text>
         <Text
-          style={[
-            Typography.bodyText,
-            { color: colors.textSecondary, textAlign: 'center', marginTop: Spacing.sm },
-          ]}
+          variant="bodyLarge"
+          style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
         >
           Practice the FAST Check in a safe environment. No emergency services will be contacted.
         </Text>
       </View>
 
-      <View style={styles.steps}>
-        {PRACTICE_STEPS.map((step, index) => (
-          <FlatCard key={step.label} style={styles.step}>
-            <View style={styles.stepRow}>
-              <Text style={styles.stepIcon}>{step.icon}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={[Typography.cardTitle, { color: colors.text }]}>
-                  {index + 1}. {step.label}
-                </Text>
-                <Text style={[Typography.caption, { color: colors.textSecondary }]}>
-                  {step.duration}
-                </Text>
-              </View>
-            </View>
-          </FlatCard>
-        ))}
-      </View>
+      <Card mode="contained" style={{ marginTop: Spacing.xl }}>
+        {PRACTICE_STEPS.flatMap((step, index) => [
+          <List.Item
+            key={`item-${step.label}`}
+            title={`${index + 1}. ${step.label}`}
+            description={step.duration}
+            left={(props) => <List.Icon {...props} icon={step.icon} />}
+          />,
+          index < PRACTICE_STEPS.length - 1 ? <Divider key={`div-${step.label}`} /> : null,
+        ])}
+      </Card>
 
-      <PrimaryButton
-        title="Start Practice"
+      <Button
+        mode="contained"
+        icon="play"
         onPress={() => navigation.replace('CheckFlow', { isPracticeMode: true })}
         style={{ marginTop: Spacing.xl }}
-      />
-      <TextButton
-        title="Cancel"
-        onPress={() => navigation.goBack()}
-        style={{ marginTop: Spacing.sm }}
-      />
+        contentStyle={{ height: 52 }}
+      >
+        Start Practice
+      </Button>
+      <Button mode="text" onPress={() => navigation.goBack()} style={{ marginTop: Spacing.xs }}>
+        Cancel
+      </Button>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    padding: Spacing.lg,
-    paddingTop: Spacing.xxl,
-  },
-  header: {
-    alignItems: 'center',
-  },
-  icon: {
-    fontSize: 56,
-    marginBottom: Spacing.md,
-  },
-  steps: {
-    gap: Spacing.sm,
-    marginTop: Spacing.xl,
-  },
-  step: {
-    marginBottom: 0,
-  },
-  stepRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  stepIcon: {
-    fontSize: 32,
-  },
+  content: { padding: Spacing.lg, paddingTop: Spacing.xxl, paddingBottom: Spacing.xxl },
+  header: { alignItems: 'center' },
+  title: { marginTop: Spacing.md, textAlign: 'center' },
+  subtitle: { marginTop: Spacing.sm, textAlign: 'center' },
 });

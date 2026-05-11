@@ -1,14 +1,6 @@
 import React from 'react';
-import {
-  TouchableOpacity,
-  Text,
-  StyleSheet,
-  ViewStyle,
-} from 'react-native';
-import { useTheme } from '../../theme';
-import { Spacing, CornerRadius } from '../../theme/spacing';
-import { Typography } from '../../theme/typography';
-import { Shadow } from '../../theme/shadows';
+import { ViewStyle } from 'react-native';
+import { Button, useTheme } from 'react-native-paper';
 import * as Haptics from '../../services/device/haptics';
 
 interface EmergencyButtonProps {
@@ -16,10 +8,17 @@ interface EmergencyButtonProps {
   onPress: () => void;
   disabled?: boolean;
   style?: ViewStyle;
+  icon?: string;
 }
 
-export function EmergencyButton({ title, onPress, disabled, style }: EmergencyButtonProps) {
-  const { colors } = useTheme();
+export function EmergencyButton({
+  title,
+  onPress,
+  disabled,
+  style,
+  icon = 'alert-octagon',
+}: EmergencyButtonProps) {
+  const theme = useTheme();
 
   const handlePress = () => {
     Haptics.impactHeavy();
@@ -27,33 +26,18 @@ export function EmergencyButton({ title, onPress, disabled, style }: EmergencyBu
   };
 
   return (
-    <TouchableOpacity
-      style={[
-        styles.button,
-        { backgroundColor: colors.emergency },
-        Shadow.elevated,
-        disabled && { opacity: 0.5 },
-        style,
-      ]}
+    <Button
+      mode="contained"
       onPress={handlePress}
       disabled={disabled}
-      activeOpacity={0.8}
+      icon={icon}
+      buttonColor={theme.colors.error}
+      textColor={theme.colors.onError}
+      style={style}
+      contentStyle={{ height: 60 }}
+      labelStyle={{ fontSize: 18, fontWeight: '600' }}
     >
-      <Text style={[Typography.sectionTitle, styles.text]}>{title}</Text>
-    </TouchableOpacity>
+      {title}
+    </Button>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    height: 60,
-    borderRadius: CornerRadius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.lg,
-  },
-  text: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-});

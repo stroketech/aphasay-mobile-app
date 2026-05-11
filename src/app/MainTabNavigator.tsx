@@ -1,52 +1,41 @@
 import React from 'react';
-import { Text, Platform } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { MainTabParamList } from '../types/navigation';
 import { FastCheckStack } from './stacks/FastCheckStack';
 import { AphaSayStack } from './stacks/AphaSayStack';
 import { SelfiStack } from './stacks/SelfiStack';
 import { SettingsStack } from './stacks/SettingsStack';
-import { useTheme, Spacing } from '../theme';
+import { DashboardScreen } from '../screens/dashboard/DashboardScreen';
+import { FloatingTabBar } from './FloatingTabBar';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
-function TabIcon({ name, size }: { name: string; color: string; size: number }) {
-  const icons: Record<string, string> = {
-    brain: '\u{1F9E0}',
-    message: '\u{1F4AC}',
-    face: '\u{1F60A}',
-    settings: '\u{2699}\u{FE0F}',
-  };
-  return <Text style={{ fontSize: size - 4 }}>{icons[name] || '\u{2022}'}</Text>;
-}
+const tabIcon =
+  (name: React.ComponentProps<typeof MaterialCommunityIcons>['name']) =>
+  ({ color, size }: { color: string; size: number }) =>
+    <MaterialCommunityIcons name={name} color={color} size={size} />;
 
 export function MainTabNavigator() {
-  const { colors } = useTheme();
-
   return (
     <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: {
-          backgroundColor: colors.background,
-          borderTopColor: colors.separator,
-          paddingBottom: Platform.OS === 'ios' ? Spacing.xs : Spacing.sm,
-          height: Platform.OS === 'ios' ? 88 : 64,
-        },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '500',
-        },
-      }}
+      tabBar={(props) => <FloatingTabBar {...props} />}
+      screenOptions={{ headerShown: false }}
     >
+      <Tab.Screen
+        name="Dashboard"
+        component={DashboardScreen}
+        options={{
+          tabBarLabel: 'Dashboard',
+          tabBarIcon: tabIcon('view-dashboard'),
+        }}
+      />
       <Tab.Screen
         name="FASTCheck"
         component={FastCheckStack}
         options={{
-          tabBarLabel: 'FAST Check',
-          tabBarIcon: ({ color, size }) => <TabIcon name="brain" color={color} size={size} />,
+          tabBarLabel: 'FAST',
+          tabBarIcon: tabIcon('heart-pulse'),
         }}
       />
       <Tab.Screen
@@ -54,15 +43,15 @@ export function MainTabNavigator() {
         component={AphaSayStack}
         options={{
           tabBarLabel: 'Speak',
-          tabBarIcon: ({ color, size }) => <TabIcon name="message" color={color} size={size} />,
+          tabBarIcon: tabIcon('message-text'),
         }}
       />
       <Tab.Screen
         name="Selfi"
         component={SelfiStack}
         options={{
-          tabBarLabel: 'Selfi',
-          tabBarIcon: ({ color, size }) => <TabIcon name="face" color={color} size={size} />,
+          tabBarLabel: 'Selfie',
+          tabBarIcon: tabIcon('face-recognition'),
         }}
       />
       <Tab.Screen
@@ -70,7 +59,7 @@ export function MainTabNavigator() {
         component={SettingsStack}
         options={{
           tabBarLabel: 'Settings',
-          tabBarIcon: ({ color, size }) => <TabIcon name="settings" color={color} size={size} />,
+          tabBarIcon: tabIcon('cog'),
         }}
       />
     </Tab.Navigator>

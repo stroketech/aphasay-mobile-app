@@ -1,32 +1,24 @@
 import React from 'react';
-import { View, StyleSheet, ViewStyle } from 'react-native';
-import { useTheme } from '../../theme';
-import { Spacing, CornerRadius } from '../../theme/spacing';
+import { ViewStyle, StyleSheet } from 'react-native';
+import { Card } from 'react-native-paper';
+import { Spacing } from '../../theme/spacing';
 
 interface FlatCardProps {
   children: React.ReactNode;
   style?: ViewStyle;
+  onPress?: () => void;
 }
 
-export function FlatCard({ children, style }: FlatCardProps) {
-  const { colors } = useTheme();
-
+export function FlatCard({ children, style, onPress }: FlatCardProps) {
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: colors.backgroundTint },
-        style,
-      ]}
-    >
-      {children}
-    </View>
+    <Card mode="contained" style={style} onPress={onPress}>
+      <Card.Content style={styles.content}>{children}</Card.Content>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: CornerRadius.lg,
-    padding: Spacing.md,
+  content: {
+    paddingVertical: Spacing.md,
   },
 });
