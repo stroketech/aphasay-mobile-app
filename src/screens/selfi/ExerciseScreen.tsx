@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CameraView } from 'expo-camera';
+import { TrackedCameraView } from '../../components/tracking';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTheme } from '../../theme';
 import { Spacing, CornerRadius } from '../../theme/spacing';
@@ -61,7 +61,7 @@ export function ExerciseScreen({ navigation, route }: Props) {
 
       {/* Camera area with tracking overlay */}
       <View style={[styles.cameraArea, { backgroundColor: colors.backgroundTint, overflow: 'hidden' }]}>
-        <CameraView style={StyleSheet.absoluteFill} facing="front" />
+        <TrackedCameraView facing="front" style={StyleSheet.absoluteFill} trackingEnabled={isActive} overlayEnabled={isActive} />
 
         {/* Score overlay */}
         {isActive && (

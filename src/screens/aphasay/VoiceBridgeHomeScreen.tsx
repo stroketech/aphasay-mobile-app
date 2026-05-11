@@ -7,7 +7,6 @@ import { Typography } from '../../theme/typography';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { SecondaryButton } from '../../components/buttons/SecondaryButton';
 import { ElevatedCard } from '../../components/cards/ElevatedCard';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { useAppStore } from '../../stores/useAppStore';
 import { AphaSayStackParamList } from '../../types/navigation';
 import { UserRole } from '../../types/models';
@@ -16,21 +15,7 @@ type Props = NativeStackScreenProps<AphaSayStackParamList, 'VoiceBridgeHome'>;
 
 export function VoiceBridgeHomeScreen({ navigation }: Props) {
   const { colors } = useTheme();
-  const { isAuthenticated } = useAuthStore();
   const userRole = useAppStore((s) => s.currentUserRole);
-
-  if (!isAuthenticated) {
-    return (
-      <View style={[styles.centered, { backgroundColor: colors.background }]}>
-        <Text style={{ fontSize: 64, marginBottom: Spacing.md }}>💬</Text>
-        <Text style={[Typography.pageTitle, { color: colors.text }]}>AphaSay</Text>
-        <Text style={[Typography.bodyText, { color: colors.textSecondary, textAlign: 'center', marginTop: Spacing.sm }]}>
-          Sign in to access AI-powered speech reconstruction and communication tools.
-        </Text>
-        <PrimaryButton title="Sign In" onPress={() => {}} style={{ marginTop: Spacing.lg, width: '100%' }} />
-      </View>
-    );
-  }
 
   return (
     <ScrollView

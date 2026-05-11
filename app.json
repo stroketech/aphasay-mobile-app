@@ -41,7 +41,15 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "react-native-vision-camera",
+        {
+          "cameraPermissionText": "AphaSay needs camera access for face analysis and Selfi Mode tracking.",
+          "enableMicrophonePermission": true,
+          "microphonePermissionText": "AphaSay needs microphone access to record speech."
+        }
+      ]
     ]
   }
 }

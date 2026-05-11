@@ -5,7 +5,6 @@ import { CheckResult, TriageSession, ConversationSession, QuickPhrase } from './
 export type RootStackParamList = {
   Disclaimer: undefined;
   MainTabs: NavigatorScreenParams<MainTabParamList>;
-  Login: undefined;
 };
 
 // ── Main Tab Navigator ──

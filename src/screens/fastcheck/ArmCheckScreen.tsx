@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { CameraView } from 'expo-camera';
+import { TrackedCameraView } from '../../components/tracking';
 import { useTheme } from '../../theme';
 import { Spacing, CornerRadius } from '../../theme/spacing';
 import { Typography } from '../../theme/typography';
@@ -53,7 +53,7 @@ export function ArmCheckScreen() {
       </View>
 
       <View style={[styles.cameraPlaceholder, { backgroundColor: colors.backgroundTint, overflow: 'hidden' }]}>
-        <CameraView style={StyleSheet.absoluteFill} facing="back" />
+        <TrackedCameraView facing="back" style={StyleSheet.absoluteFill} trackingEnabled={false} overlayEnabled={false} />
       </View>
 
       {isRunning && (

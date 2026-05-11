@@ -1,9 +1,15 @@
-import { Camera } from 'expo-camera';
+import { VisionCamera } from 'react-native-vision-camera';
 import * as Location from 'expo-location';
 
 export type PermissionStatus = 'granted' | 'denied' | 'undetermined';
 
-function mapStatus(granted: boolean, canAskAgain: boolean, status: string): PermissionStatus {
+function mapVisionCameraStatus(status: string): PermissionStatus {
+  if (status === 'authorized') return 'granted';
+  if (status === 'not-determined') return 'undetermined';
+  return 'denied';
+}
+
+function mapExpoStatus(granted: boolean, canAskAgain: boolean, status: string): PermissionStatus {
   if (granted || status === 'granted') return 'granted';
   if (status === 'undetermined') return 'undetermined';
   return 'denied';
@@ -12,32 +18,30 @@ function mapStatus(granted: boolean, canAskAgain: boolean, status: string): Perm
 // Camera
 
 export async function getCameraStatus(): Promise<PermissionStatus> {
-  const { status, granted, canAskAgain } = await Camera.getCameraPermissionsAsync();
-  return mapStatus(granted, canAskAgain, status);
+  const status = VisionCamera.cameraPermissionStatus;
+  return mapVisionCameraStatus(status);
 }
 
 export async function requestCamera(): Promise<boolean> {
-  const { granted } = await Camera.requestCameraPermissionsAsync();
-  return granted;
+  return VisionCamera.requestCameraPermission();
 }
 
 // Microphone
 
 export async function getMicrophoneStatus(): Promise<PermissionStatus> {
-  const { status, granted, canAskAgain } = await Camera.getMicrophonePermissionsAsync();
-  return mapStatus(granted, canAskAgain, status);
+  const status = VisionCamera.microphonePermissionStatus;
+  return mapVisionCameraStatus(status);
 }
 
 export async function requestMicrophone(): Promise<boolean> {
-  const { granted } = await Camera.requestMicrophonePermissionsAsync();
-  return granted;
+  return VisionCamera.requestMicrophonePermission();
 }
 
 // Location
 
 export async function getLocationStatus(): Promise<PermissionStatus> {
   const { status, granted, canAskAgain } = await Location.getForegroundPermissionsAsync();
-  return mapStatus(granted, canAskAgain, status);
+  return mapExpoStatus(granted, canAskAgain, status);
 }
 
 export async function requestLocation(): Promise<boolean> {

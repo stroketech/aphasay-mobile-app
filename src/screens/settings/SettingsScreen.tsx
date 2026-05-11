@@ -5,17 +5,13 @@ import { Spacing, CornerRadius } from '../../theme/spacing';
 import { Typography } from '../../theme/typography';
 import { ElevatedCard } from '../../components/cards/ElevatedCard';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
-import { SecondaryButton } from '../../components/buttons/SecondaryButton';
-import { TextButton } from '../../components/buttons/TextButton';
 import { useAppStore } from '../../stores/useAppStore';
-import { useAuthStore } from '../../stores/useAuthStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
 
 export function SettingsScreen() {
   const { colors } = useTheme();
   const comfortMode = useAppStore((s) => s.isComfortModeEnabled);
   const toggleComfortMode = useAppStore((s) => s.toggleComfortMode);
-  const { isAuthenticated, currentUser, signOut } = useAuthStore();
   const { emergencyContact, setEmergencyContact } = useSettingsStore();
 
   const [contactName, setContactName] = useState(emergencyContact?.name ?? '');
@@ -75,23 +71,6 @@ export function SettingsScreen() {
           keyboardType="phone-pad"
         />
         <PrimaryButton title="Save Contact" onPress={handleSaveContact} />
-      </ElevatedCard>
-
-      {/* Account */}
-      <Text style={[Typography.sectionTitle, styles.sectionHeader, { color: colors.text }]}>Account</Text>
-      <ElevatedCard>
-        {isAuthenticated ? (
-          <View>
-            <Text style={[Typography.bodyText, { color: colors.text }]}>
-              {currentUser?.email ?? 'Signed in'}
-            </Text>
-            <SecondaryButton title="Sign Out" onPress={signOut} style={{ marginTop: Spacing.sm }} />
-          </View>
-        ) : (
-          <Text style={[Typography.bodyText, { color: colors.textSecondary }]}>
-            Not signed in
-          </Text>
-        )}
       </ElevatedCard>
 
       {/* About */}

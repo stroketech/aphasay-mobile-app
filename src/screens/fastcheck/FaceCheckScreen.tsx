@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { TrackedCameraView } from '../../components/tracking';
 import { useTheme } from '../../theme';
 import { Spacing, CornerRadius } from '../../theme/spacing';
 import { Typography } from '../../theme/typography';
@@ -56,7 +56,7 @@ export function FaceCheckScreen() {
       </View>
 
       <View style={[styles.cameraPlaceholder, { backgroundColor: colors.backgroundTint, overflow: 'hidden' }]}>
-        <CameraView style={StyleSheet.absoluteFill} facing="front" />
+        <TrackedCameraView facing="front" style={StyleSheet.absoluteFill} trackingEnabled={isRunning} overlayEnabled={isRunning} />
       </View>
 
       {isRunning && (
