@@ -13,18 +13,35 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.aphasay.mobile",
+      "infoPlist": {
+        "NSCameraUsageDescription": "AphaSay needs camera access for FAST Check face/arm analysis and Selfi Mode face tracking.",
+        "NSMicrophoneUsageDescription": "AphaSay needs microphone access to record your speech for AI-assisted communication.",
+        "NSSpeechRecognitionUsageDescription": "AphaSay uses speech recognition for the FAST Check speech test.",
+        "NSLocationWhenInUseUsageDescription": "AphaSay can include your location when calling emergency services."
+      }
     },
     "android": {
+      "package": "com.aphasay.mobile",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
   }
 }
