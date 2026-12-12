@@ -1,0 +1,102 @@
+[
+  {
+    "id": "match-0cd98673c05e2bbe",
+    "template": "pair-association",
+    "topic": "opposites",
+    "left": [
+      {
+        "id": "l0",
+        "label": "Hot"
+      },
+      {
+        "id": "l1",
+        "label": "Open"
+      },
+      {
+        "id": "l2",
+        "label": "Full"
+      }
+    ],
+    "right": [
+      {
+        "id": "r0",
+        "label": "Cold"
+      },
+      {
+        "id": "r2",
+        "label": "Empty"
+      },
+      {
+        "id": "r1",
+        "label": "Closed"
+      }
+    ],
+    "relationships": [
+      {
+        "from": "l0",
+        "to": "r0"
+      },
+      {
+        "from": "l1",
+        "to": "r1"
+      },
+      {
+        "from": "l2",
+        "to": "r2"
+      }
+    ],
+    "responseSeconds": 20,
+    "review": "pending",
+    "publishable": false
+  },
+  {
+    "id": "group-e8b0ec6a90aacef5",
+    "template": "category-grouping",
+    "topic": "Fruit-Clothing",
+    "items": [
+      {
+        "id": "a2",
+        "label": "Banana",
+        "groupId": "a"
+      },
+      {
+        "id": "b2",
+        "label": "Shoe",
+        "groupId": "b"
+      },
+      {
+        "id": "a1",
+        "label": "Pear",
+        "groupId": "a"
+      },
+      {
+        "id": "b1",
+        "label": "Coat",
+        "groupId": "b"
+      },
+      {
+        "id": "b0",
+        "label": "Hat",
+        "groupId": "b"
+      },
+      {
+        "id": "a0",
+        "label": "Apple",
+        "groupId": "a"
+      }
+    ],
+    "groups": [
+      {
+        "id": "a",
+        "label": "Fruit"
+      },
+      {
+        "id": "b",
+        "label": "Clothing"
+      }
+    ],
+    "responseSeconds": 20,
+    "review": "pending",
+    "publishable": false
+  }
+]

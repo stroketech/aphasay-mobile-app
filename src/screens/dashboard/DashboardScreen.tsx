@@ -1,3 +1,4 @@
+import { EverydayPreview } from '../../practice/everyday/EverydayPreview';
 import { ListenPractice } from '../../practice/listen/ListenPractice';
 import React, { useMemo } from 'react';
 import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
@@ -364,6 +365,8 @@ export function DashboardScreen() {
             ),
           )}
         </View>
+
+        {__DEV__ && <EverydayPreview />}
 
         {/* Calibration nudge */}
         {!isCalibrated && (

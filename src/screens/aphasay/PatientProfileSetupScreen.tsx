@@ -11,12 +11,16 @@ type Props = NativeStackScreenProps<AphaSayStackParamList, 'PatientProfileSetup'
 export function PatientProfileSetupScreen({ navigation }: Props) {
   const theme = useAppTheme();
   const profile = useProfileStore((s) => s.profile);
+  const initializeProfile = useProfileStore((s) => s.initializeProfile);
   const updateProfile = useProfileStore((s) => s.updateProfile);
 
   const [name, setName] = useState(profile?.name ?? '');
 
   const handleSave = () => {
-    updateProfile({ name });
+    const value = name.trim();
+    if (!value) return;
+    if (profile) updateProfile({ name: value });
+    else initializeProfile(value);
     navigation.goBack();
   };
 
@@ -26,6 +30,7 @@ export function PatientProfileSetupScreen({ navigation }: Props) {
       contentContainerStyle={styles.content}
     >
       <Text variant="headlineLarge">Patient Profile</Text>
+      <Text variant="bodyLarge">You can use a nickname. Talk may send this name to OpenAI to suggest words.</Text>
       <TextInput
         mode="outlined"
         label="Patient name"
