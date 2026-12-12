@@ -1,0 +1,441 @@
+{
+  "schema_version": 1,
+  "source_version": "1.0.0",
+  "locale": "en-US",
+  "provenance": "Original fictional AphaSay review examples",
+  "review": {
+    "clinical_review_status": "pending",
+    "slp": null,
+    "community_review": null,
+    "reviewed_at": null,
+    "scope": [
+      "wording",
+      "visuals",
+      "audio",
+      "answer alternatives",
+      "cues"
+    ]
+  },
+  "packs": [
+    {
+      "id": "food",
+      "title": "Ordering food",
+      "visual_asset_id": "silverware-fork-knife",
+      "items": [
+        {
+          "exercise_id": "everyday.food.menu",
+          "goal": "Read a menu",
+          "stimulus": "Soup costs four dollars. Tea costs two dollars.",
+          "prompt": "What costs two dollars?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "Tea",
+              "Soup"
+            ],
+            "accepted_answers": [
+              "Tea"
+            ]
+          },
+          "semantic_cue": "Look for the smaller price.",
+          "model_cue": "Tea",
+          "audio_asset_id": "en-US.everyday.food.menu.v1",
+          "audio_sha256": "022d474a2b459a3179027620c5dbe40832d06c2b606b994186b55ba72c9cbdcb",
+          "transcript_sha256": "f07da26a9eb323a3e71587a2f8eeaf61495be4940348e5740003ae0ddb203749"
+        },
+        {
+          "exercise_id": "everyday.food.order",
+          "goal": "Place an order",
+          "stimulus": "You want a sandwich.",
+          "prompt": "What could you say?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "A salad, please.",
+              "A sandwich, please."
+            ],
+            "accepted_answers": [
+              "A sandwich, please."
+            ]
+          },
+          "semantic_cue": "Start with the food you want.",
+          "model_cue": "A sandwich, please.",
+          "audio_asset_id": "en-US.everyday.food.order.v1",
+          "audio_sha256": "fa531e201ee15237052ba46d93e0aa8bfbefab3ea8757cc2f71b367b0bed86e9",
+          "transcript_sha256": "f0cd62af6b6eb33556ff1ed702d5cfbcf607f694c0369fbe1681041f255d690f"
+        },
+        {
+          "exercise_id": "everyday.food.takeaway",
+          "goal": "Choose where to eat",
+          "stimulus": "You want to eat at home.",
+          "prompt": "What could you ask for?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "A table, please.",
+              "To go, please."
+            ],
+            "accepted_answers": [
+              "To go, please."
+            ]
+          },
+          "semantic_cue": "You want to leave with your food.",
+          "model_cue": "To go, please.",
+          "audio_asset_id": "en-US.everyday.food.takeaway.v1",
+          "audio_sha256": "179d89c3fccbb9fd80143310346b23d41fad50d6b89f1686ba22c747169f0437",
+          "transcript_sha256": "e6c0bf6ee97619a417a63f2e07bc966c5bd89810a43460406621feb0fab1ae80"
+        }
+      ]
+    },
+    {
+      "id": "doctor",
+      "title": "Visiting a doctor",
+      "visual_asset_id": "hospital-building",
+      "items": [
+        {
+          "exercise_id": "everyday.doctor.desk",
+          "goal": "Find the desk",
+          "stimulus": "Check in at the front desk. Then sit down.",
+          "prompt": "Where do you check in?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "Front desk",
+              "Waiting room chair"
+            ],
+            "accepted_answers": [
+              "Front desk"
+            ]
+          },
+          "semantic_cue": "Look at the first sentence.",
+          "model_cue": "Front desk",
+          "audio_asset_id": "en-US.everyday.doctor.desk.v1",
+          "audio_sha256": "0b8a9e06f44879c049e50bbd9574aab6aafa7b56a460cdc40b8329b3a397a2c8",
+          "transcript_sha256": "9b2a38614c41711a2f73090cde1a21bd4b225bd34c7645e12d42812195d52e0f"
+        },
+        {
+          "exercise_id": "everyday.doctor.repeat",
+          "goal": "Ask for repetition",
+          "stimulus": "You missed the last word.",
+          "prompt": "How can you hear it again?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "Please say that again.",
+              "I heard every word."
+            ],
+            "accepted_answers": [
+              "Please say that again."
+            ]
+          },
+          "semantic_cue": "Ask the speaker to repeat it.",
+          "model_cue": "Please say that again.",
+          "audio_asset_id": "en-US.everyday.doctor.repeat.v1",
+          "audio_sha256": "27bcb2d8d0b23d50dc34de074b7d96e9f88345bd816bd3a49641c45be9a12439",
+          "transcript_sha256": "9faa347e8ae9969372c34387a8764b4e6d104b305b556c8c5a673c661e309127"
+        },
+        {
+          "exercise_id": "everyday.doctor.note",
+          "goal": "Ask for a note",
+          "stimulus": "You want the date on paper.",
+          "prompt": "What could you say?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "Please say the date aloud.",
+              "Please write the date down."
+            ],
+            "accepted_answers": [
+              "Please write the date down."
+            ]
+          },
+          "semantic_cue": "Think of a pen.",
+          "model_cue": "Please write the date down.",
+          "audio_asset_id": "en-US.everyday.doctor.note.v1",
+          "audio_sha256": "bfdf67f2065f49dc1eadb4c41ef010f5cf21076638a6b0357d92b237b5b91034",
+          "transcript_sha256": "30414cd2c795ae51c272cf21e1354327caef31997258f4005546852c45214966"
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "title": "Shopping",
+      "visual_asset_id": "shopping-outline",
+      "items": [
+        {
+          "exercise_id": "everyday.shop.aisle",
+          "goal": "Find an aisle",
+          "stimulus": "Soap is in aisle three. Towels are in aisle five.",
+          "prompt": "Where is the soap?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "Aisle three",
+              "Aisle five"
+            ],
+            "accepted_answers": [
+              "Aisle three"
+            ]
+          },
+          "semantic_cue": "Read the line about soap.",
+          "model_cue": "Aisle three",
+          "audio_asset_id": "en-US.everyday.shop.aisle.v1",
+          "audio_sha256": "a29af04f6045bf4f8c64602fbeacae60249d876032bbdd567b3a74aeb081e5a5",
+          "transcript_sha256": "567ce3576a01f2efc0cff86e6f281ddc8c9b90e2ebc293bd2f1f936fd2001650"
+        },
+        {
+          "exercise_id": "everyday.shop.size",
+          "goal": "Change a size",
+          "stimulus": "The coat is too small.",
+          "prompt": "What could you ask for?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "A smaller size, please.",
+              "A larger size, please."
+            ],
+            "accepted_answers": [
+              "A larger size, please."
+            ]
+          },
+          "semantic_cue": "You need more room.",
+          "model_cue": "A larger size, please.",
+          "audio_asset_id": "en-US.everyday.shop.size.v1",
+          "audio_sha256": "f8a064c3a21201c53a059ed033564a50cf69a8a028c6088e1aa5da925ff5cb5b",
+          "transcript_sha256": "8161342b4d37ee042fd0bfaf1b89eaefe9db10a54f1aafae64acdf80a22ad3ed"
+        },
+        {
+          "exercise_id": "everyday.shop.receipt",
+          "goal": "Keep a receipt",
+          "stimulus": "You want a record of your purchase.",
+          "prompt": "What could you ask for?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "A receipt, please.",
+              "A bag, please."
+            ],
+            "accepted_answers": [
+              "A receipt, please."
+            ]
+          },
+          "semantic_cue": "It shows what you paid.",
+          "model_cue": "A receipt, please.",
+          "audio_asset_id": "en-US.everyday.shop.receipt.v1",
+          "audio_sha256": "e1bec2d6d6b8090cdc6368891f9b62c868a97a2e9e05b1be3e3ace3c8429a58b",
+          "transcript_sha256": "1e33eb1dd903e89a0043f482bec7fe5f100184913370c012ad6eb9ed7da74dcc"
+        }
+      ]
+    },
+    {
+      "id": "travel",
+      "title": "Transportation",
+      "visual_asset_id": "bus",
+      "items": [
+        {
+          "exercise_id": "everyday.travel.bus",
+          "goal": "Read a bus time",
+          "stimulus": "The park bus leaves at nine. The city bus leaves at ten.",
+          "prompt": "When does the city bus leave?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "At nine",
+              "At ten"
+            ],
+            "accepted_answers": [
+              "At ten"
+            ]
+          },
+          "semantic_cue": "Look for the bus to the city.",
+          "model_cue": "At ten",
+          "audio_asset_id": "en-US.everyday.travel.bus.v1",
+          "audio_sha256": "ddcdc35bdaa3c0a2464fb248bad8ee97cb84cdd0eea35fa7801f5873de5ab2ce",
+          "transcript_sha256": "e063446fe606ded9bbd3e05261a50c14823f264426d130c960573f3f0dec2225"
+        },
+        {
+          "exercise_id": "everyday.travel.station",
+          "goal": "Find a platform",
+          "stimulus": "The train to the lake leaves from platform six.",
+          "prompt": "Which platform goes to the lake?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "Six",
+              "Two"
+            ],
+            "accepted_answers": [
+              "Six"
+            ]
+          },
+          "semantic_cue": "Look after the word platform.",
+          "model_cue": "Six",
+          "audio_asset_id": "en-US.everyday.travel.station.v1",
+          "audio_sha256": "715b113309438e42664eefb0060678cfbc9488974aba3118ac24e9b57384ef9d",
+          "transcript_sha256": "06761d5583683cda07f83e7cfdb6545607564e00bb233d5ecd597cb6eadd6f2d"
+        },
+        {
+          "exercise_id": "everyday.travel.stop",
+          "goal": "Ask about a stop",
+          "stimulus": "You want to get off at the museum.",
+          "prompt": "What could you ask?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "Is this the museum stop?",
+              "Is this the market stop?"
+            ],
+            "accepted_answers": [
+              "Is this the museum stop?"
+            ]
+          },
+          "semantic_cue": "Name the place you want to visit.",
+          "model_cue": "Is this the museum stop?",
+          "audio_asset_id": "en-US.everyday.travel.stop.v1",
+          "audio_sha256": "892d1861a064952d87941e7859ef84bfe1b91c823cad1ac9e70516d303b7e371",
+          "transcript_sha256": "68ff3eaaa8ca262fd281d821ca8197303f70360fdf2ace703ae4da1cc9b01005"
+        }
+      ]
+    },
+    {
+      "id": "needs",
+      "title": "Expressing needs",
+      "visual_asset_id": "message-text-outline",
+      "items": [
+        {
+          "exercise_id": "everyday.needs.break",
+          "goal": "Request a break",
+          "stimulus": "You want to rest for a while.",
+          "prompt": "What could you say?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "I want to keep going.",
+              "I need a break."
+            ],
+            "accepted_answers": [
+              "I need a break."
+            ]
+          },
+          "semantic_cue": "Ask for a pause.",
+          "model_cue": "I need a break.",
+          "audio_asset_id": "en-US.everyday.needs.break.v1",
+          "audio_sha256": "104aee2f0a02c6a775df184648107d25a32ea850a0fa4f30f435450b351976d3",
+          "transcript_sha256": "10418dc8d1f2f769c74e6ec8dfe81bf0083e6901c489b4c4dace3578e38ec087"
+        },
+        {
+          "exercise_id": "everyday.needs.quiet",
+          "goal": "Ask for quiet",
+          "stimulus": "The radio is too loud.",
+          "prompt": "What could you say?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "Please turn it down.",
+              "Please turn it up."
+            ],
+            "accepted_answers": [
+              "Please turn it down."
+            ]
+          },
+          "semantic_cue": "You want less sound.",
+          "model_cue": "Please turn it down.",
+          "audio_asset_id": "en-US.everyday.needs.quiet.v1",
+          "audio_sha256": "c39a317df707890782c77fc79ef509f3fa4f8b6ee1cee58f82df2ac89ccf313c",
+          "transcript_sha256": "ff99d2880c33b3ad1c1a7f54098bd7a4d7b8e6f2e1c1d696b6cd4c6875ca8bb7"
+        },
+        {
+          "exercise_id": "everyday.needs.time",
+          "goal": "Ask for time",
+          "stimulus": "You want to finish your thought.",
+          "prompt": "What could you say?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "Please change the subject.",
+              "Give me a moment, please."
+            ],
+            "accepted_answers": [
+              "Give me a moment, please."
+            ]
+          },
+          "semantic_cue": "Ask for a little more time.",
+          "model_cue": "Give me a moment, please.",
+          "audio_asset_id": "en-US.everyday.needs.time.v1",
+          "audio_sha256": "e2c9ea0bf23420abdeb1e4a9ef2228fb801112c1e22d9f40696d79ca27390b52",
+          "transcript_sha256": "408c218b098080f7cce5d724aacedafd1b245118a6a812647af5515e5aabc78b"
+        }
+      ]
+    },
+    {
+      "id": "family",
+      "title": "Family conversations",
+      "visual_asset_id": "account-group-outline",
+      "items": [
+        {
+          "exercise_id": "everyday.family.visit",
+          "goal": "Listen to a message",
+          "stimulus": "Hi, it is Sam. I will visit on Friday. I will call on Thursday.",
+          "prompt": "When will Sam visit?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "Thursday",
+              "Friday"
+            ],
+            "accepted_answers": [
+              "Friday"
+            ]
+          },
+          "semantic_cue": "Find the day after the word visit.",
+          "model_cue": "Friday",
+          "audio_asset_id": "en-US.everyday.family.visit.v1",
+          "audio_sha256": "b9daff189a22febb795d3296a7cc09bfcea059e71375848c8037f9fe067dce54",
+          "transcript_sha256": "0ee340311ccf87e578efccbbbf34d49d6feef3f128972f4c2e27c127369c608e"
+        },
+        {
+          "exercise_id": "everyday.family.library",
+          "goal": "Read a library sign",
+          "stimulus": "The library opens at ten. It closes at five.",
+          "prompt": "When can we first go in?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "At ten",
+              "At five"
+            ],
+            "accepted_answers": [
+              "At ten"
+            ]
+          },
+          "semantic_cue": "Look for the opening time.",
+          "model_cue": "At ten",
+          "audio_asset_id": "en-US.everyday.family.library.v1",
+          "audio_sha256": "b40d39b60ccadf1336ab03d08dd6c544b9a693899e9621931c94336b0cdb2f3a",
+          "transcript_sha256": "a8b317eb70553f21eff76f584bae18e7aa42b549d1d243a2306c9797b89707ca"
+        },
+        {
+          "exercise_id": "everyday.family.call",
+          "goal": "Plan a call",
+          "stimulus": "Your sister asks when to call. You want to talk after dinner.",
+          "prompt": "What could you say?",
+          "response": {
+            "type": "single_choice",
+            "choices": [
+              "Call before dinner, please.",
+              "Call after dinner, please."
+            ],
+            "accepted_answers": [
+              "Call after dinner, please."
+            ]
+          },
+          "semantic_cue": "Think of when the meal is over.",
+          "model_cue": "Call after dinner, please.",
+          "audio_asset_id": "en-US.everyday.family.call.v1",
+          "audio_sha256": "6179a7bff4d9c226a383aa8ebf208f4034e181e72c70f94513b7dd99794444c6",
+          "transcript_sha256": "74b732de5daad846da232749fe92ef700f4526219a9dc154ecabc687832f7148"
+        }
+      ]
+    }
+  ]
+}
