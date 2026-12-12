@@ -49,7 +49,7 @@ export type Activity = {
 };
 export type Pack = {
   version: 1;
-  locale: 'en-US';
+  locale: 'en-US' | 'es-419';
   source: string;
   review: 'pending';
   publishable: false;

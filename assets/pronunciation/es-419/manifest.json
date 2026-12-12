@@ -1,0 +1,87 @@
+{
+  "Caliente": {
+    "file": "caliente.wav",
+    "phones": "kaljˈɛnte",
+    "sha256": "6fe302e7edd936dfdfedb6698d3055f972be4c3a7da118ab15c8924837afac3f"
+  },
+  "Abierto": {
+    "file": "abierto.wav",
+    "phones": "aβjˈeɾto",
+    "sha256": "b19cd0376724dd9d67e24b9c8aa05457659b074144eb42f4b06e195ef6342b5e"
+  },
+  "Lleno": {
+    "file": "lleno.wav",
+    "phones": "ʝˈeno",
+    "sha256": "1389e20ae296d072bb66815aeaed3592df116cd6b059db3bcc9220f057a094df"
+  },
+  "Frío": {
+    "file": "frio.wav",
+    "phones": "fɾˈio",
+    "sha256": "afb3334ed06957753f87ae9c8b8d22c7cbca73ff3cc2443804e21ba8fd4f454c"
+  },
+  "Vacío": {
+    "file": "vacio.wav",
+    "phones": "basˈio",
+    "sha256": "1e0999f67399ac74030f79535cd61eb91eb76cc7c744c62cdf19ef970ffbada7"
+  },
+  "Cerrado": {
+    "file": "cerrado.wav",
+    "phones": "serˈaðo",
+    "sha256": "b66e0074d6516db13c2cf303eb409aa77d79e791c2a5b307342180661909972c"
+  },
+  "Plátano": {
+    "file": "platano.wav",
+    "phones": "plˈatano",
+    "sha256": "8d45a5ef8369ceda9edaa788bef4cac35cf8ecd734d352a83329e6d7822c256c"
+  },
+  "Zapato": {
+    "file": "zapato.wav",
+    "phones": "sapˈato",
+    "sha256": "bd5f7e8a106de830409d177995a41311cc5a58deb69849515b1ebd52f16a31b1"
+  },
+  "Pera": {
+    "file": "pera.wav",
+    "phones": "pˈeɾa",
+    "sha256": "8d0bc07777ec47a65f36d63089745c1be4c262e65b055b3c6bfea535d6c4d406"
+  },
+  "Abrigo": {
+    "file": "abrigo.wav",
+    "phones": "aβɾˈiɣo",
+    "sha256": "b98f960c79f032b8f14b5e130981a23e402c2982dbe038fcab03e7aca11c74e5"
+  },
+  "Sombrero": {
+    "file": "sombrero.wav",
+    "phones": "sombɾˈeɾo",
+    "sha256": "72fd9279400ddcfb78ad1dfdc331925dd803ec28aba9716e6bc90d2756684223"
+  },
+  "Manzana": {
+    "file": "manzana.wav",
+    "phones": "mansˈana",
+    "sha256": "5f1d718bf0801ee8042e0e236613f8f8902a0c89af08b9cdb861e85222dd7695"
+  },
+  "Fruta": {
+    "file": "fruta.wav",
+    "phones": "fɾˈuta",
+    "sha256": "5d63217ec53ffb0092c1892a7f5c46a9e6825eb335d08cef6e373c0f1806375d"
+  },
+  "Ropa": {
+    "file": "ropa.wav",
+    "phones": "rˈopa",
+    "sha256": "3fa88c212a742a6de186bdbafe26b3b6e0c305824b67b6e782e7ade063d67769"
+  },
+  "Sol": {
+    "file": "sol.wav",
+    "phones": "sˈol",
+    "sha256": "bbe293a3d48ae740fa37f1214f535787509f44261fed13e1ba4c262dcdbb79cf"
+  },
+  "Luna": {
+    "file": "luna.wav",
+    "phones": "lˈuna",
+    "sha256": "1dc8c02669ab9fb4499ea5b5e7ca2626bc415ba3d25f4f39163e97b038e53f84"
+  },
+  "Estrella": {
+    "file": "estrella.wav",
+    "phones": "estɾˈejja",
+    "sha256": "e71a28a7cff9d50cbdf5f753d00b7636566e892b0c4a307743da6d59fdefc5b7"
+  }
+}
