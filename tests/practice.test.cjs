@@ -8,6 +8,7 @@ process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 require('node:child_process').execFileSync(process.execPath, [
   require.resolve('typescript/bin/tsc'),
   'src/practice/deck.ts',
+  'src/practice/single.ts',
   'src/practice/interop.ts',
   'src/practice/checkpoint.ts',
   '--outDir',
@@ -354,5 +355,166 @@ test('review manifest links each phrase to the same local asset as Metro', () =>
     const line = lines.find((l) => l.includes(expression));
     assert.equal(line?.trim().split(':')[0].replaceAll("'", ''), text);
     assert.ok(fs.statSync('src/practice/' + file).size > 1000);
+  }
+});
+
+const { singlePack, startVisit, stepVisit, singleOutcome } = require(
+  dir + '/single',
+);
+const { SaveConflict } = require(dir + '/checkpoint');
+test('a stale mount cannot replace or delete another visit, including after a clear', async () => {
+  let value = null;
+  const storage = checkpointQueue({
+    read: async () => value,
+    write: async (_, v) => {
+      value = v;
+    },
+    clear: async () => {
+      value = null;
+    },
+  });
+  const a = await storage.open('same');
+  const b = await storage.open('same');
+  await a.save('first');
+  await assert.rejects(b.save('second'), SaveConflict);
+  await assert.rejects(b.save(null), SaveConflict);
+  const c = await storage.open('same');
+  assert.equal(c.raw, 'first');
+  await c.save(null);
+  await assert.rejects(a.save('retry-old'), SaveConflict);
+  assert.equal(value, null);
+});
+test('failed writes do not move the revision and fast updates stay in order', async () => {
+  let value = 'initial',
+    locked = true;
+  const storage = checkpointQueue({
+    read: async () => value,
+    write: async (_, v) => {
+      if (locked) throw Error('locked');
+      value = v;
+    },
+    clear: async () => {
+      value = null;
+    },
+  });
+  const visit = await storage.open('one');
+  await assert.rejects(visit.save('edit'), /locked/);
+  locked = false;
+  await Promise.all([visit.save('edit'), visit.save('next'), visit.save(null)]);
+  assert.equal(value, null);
+});
+test('all 22 isolated launches preserve the full deck and use one skip with no extra data', () => {
+  const original = JSON.stringify(deck);
+  for (const { id } of deck.items) {
+    const one = singlePack(deck, id);
+    assert.equal(one.items.length, 1);
+    const start = startVisit();
+    assert.equal(singleOutcome(start), undefined);
+    const finished = stepVisit(one, start, id, {
+      type: 'finish',
+      itemId: id,
+      rating: 'skip',
+    });
+    assert.deepEqual(singleOutcome(finished), {
+      result: 'skip',
+      clues: 0,
+      replays: 0,
+    });
+    assert.equal(stepVisit(one, finished, id, { type: 'hint' }), finished);
+  }
+  assert.equal(JSON.stringify(deck), original);
+  assert.throws(() => singlePack(deck, 'unknown'));
+  assert.throws(() =>
+    singlePack(
+      { ...deck, items: [deck.items[0], deck.items[0]] },
+      deck.items[0].id,
+    ),
+  );
+});
+test('single activity differentiates completed neutral replays, failed audio and support', () => {
+  const play = (id, actions) =>
+    actions.reduce(
+      (s, e) =>
+        stepVisit(
+          singlePack(deck, id),
+          s,
+          id,
+          typeof e === 'string' ? { type: e } : e,
+        ),
+      startVisit(),
+    );
+  const finish = (id) => ({ type: 'finish', itemId: id });
+  const listening = play('listen-1', [
+    'failed',
+    'stimulusDone',
+    'stimulusDone',
+    tap('pear'),
+    finish('listen-1'),
+  ]);
+  assert.deepEqual(singleOutcome(listening), {
+    result: 'independent',
+    clues: 0,
+    replays: 1,
+  });
+  const naming = play('name-1', [
+    'hint',
+    'hint',
+    'answerDone',
+    'answerDone',
+    { ...finish('name-1'), rating: 'tried' },
+  ]);
+  assert.deepEqual(singleOutcome(naming), {
+    result: 'supported',
+    clues: 2,
+    replays: 0,
+  });
+});
+test('late audio and double-finish assistance cannot spill into the next prompt', () => {
+  const id = deck.items[0].id;
+  const next = stepVisit(deck, startVisit(), id, {
+    type: 'finish',
+    itemId: id,
+    rating: 'skip',
+  });
+  for (const type of [
+    'failed',
+    'assisted',
+    'answerDone',
+    'stimulusDone',
+    'hint',
+    'reveal',
+  ])
+    assert.equal(stepVisit(deck, next, id, { type }), next);
+  assert.deepEqual(next.session.round, begin().round);
+});
+test('topic picker covers the deck exactly once, in short lists', () => {
+  const { topics, forTopic } = require(dir + '/single');
+  const lists = Object.keys(topics).map((topic) => forTopic(deck, topic));
+  assert.ok(lists.every((list) => list.length > 0 && list.length <= 5));
+  assert.deepEqual(
+    lists
+      .flat()
+      .map((i) => i.id)
+      .sort(),
+    deck.items.map((i) => i.id).sort(),
+  );
+});
+test('partner help persists without creating a cue or changing skipped or unrated responses', () => {
+  const pack = singlePack(deck, 'name-1');
+  const helped = stepVisit(pack, startVisit(), 'name-1', { type: 'assisted' });
+  const restored = restore(pack, 'v', encode(pack, helped.session, 'v'));
+  for (const [rating, result] of [
+    ['skip', 'skipped'],
+    ['tried', 'supported'],
+    [undefined, 'unscored'],
+  ]) {
+    const attempt = advance(pack, restored, {
+      type: 'finish',
+      itemId: 'name-1',
+      rating,
+    }).attempts[0];
+    assert.equal(attempt.result, result);
+    assert.equal(attempt.usedCue, false);
+    assert.equal(attempt.answerPlayed, false);
   }
 });

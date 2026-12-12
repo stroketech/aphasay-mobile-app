@@ -41,3 +41,26 @@ EXPO_OFFLINE=1 node_modules/.bin/expo export --platform all --dev --no-bytecode 
 ```
 
 React Native Web captures used offline Chromium with simulated profile, native storage and audio events. The smoke run remounted a partial match and a semantic task, completed directions, verified deletion at completion, retried a failed save, switched profiles and checked guest use. Native bundles were exported and all 24 clips decoded and hash-checked on disk. No physical device, native keychain, audible volume or clinical acceptance has been verified.
+
+## Pause and single-activity review
+
+Choose **Pause** to keep your current step, then **Try one activity**. Five topics cover all 22 activities. Leaving, skipping or completing a side activity returns to the picker without changing the full session. **Return to session** restores the original selection. Backgrounding or leaving the tab stops playback and pauses the active exercise. A manual support flag on the pause screen records help without storing another person's identity or inferring that a cue was heard.
+
+[Pause](pause.png) · [Topic picker](picker.png) · [Picture activities](pictures-list.png) · [320px support control](support-small.png) · [Delete confirmation](delete.png)
+
+PreviewActivity uses the PracticeRuntime Activity signature for a one-item launch. Only the result, distinct cue count and successful stimulus replay count can be returned. The picker discards this result. It never writes history. The existing home remains disabled. Before enabling, reconcile the home history rule that treats replays as support with the neutral listening replay rule in the shared preview.
+
+The secure checkpoint queue compares stored bytes to each visit's last acknowledged state before overwriting or deleting. If another visit has changed the save, the current visit can continue temporarily or reload after confirmation. This protects visits using the same app queue. It does not provide cross-process transactions. Save deletion and mid-session restart require confirmation. Temporary practice leaves an existing save alone.
+
+### Follow-up verification
+
+The 73 practice checks include stale writes and deletes, recovery after storage failure, late callbacks, topic coverage, assistance and independent single-item launches. The development exports contained all 24 expected audio hashes on each platform. Offline Chromium exercised returning to a partial match after an unsaved side activity, external save removal, deletion cancellation, retry and guest restart using synthetic inputs and mocked native services.
+
+For the full suite, run in a disposable checkout after npm ci. The prebuild generates native files locally without installing CocoaPods or submitting a build.
+
+```sh
+CI=1 EXPO_OFFLINE=1 node_modules/.bin/expo prebuild --no-install --template "$PWD/node_modules/expo/template.tgz"
+REQUIRE_NATIVE=1 node --test $(git ls-files '*.test.cjs' '*.test.mjs')
+```
+
+All 104 tests passed with no skips, including the generated iOS purpose strings and Android backup and permissions checks. These checks do not establish physical-device behavior.

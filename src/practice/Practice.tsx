@@ -18,7 +18,13 @@ import {
   type Action,
   type Tile,
 } from './runtime';
-import { deck } from './deck';
+import { deck as fullDeck } from './deck';
+import { forTopic, topics, type Topic } from './single';
+import { SaveConflict } from './checkpoint';
+import { singlePack, singleOutcome, startVisit, stepVisit } from './single';
+import type { PracticeRuntime } from './homeRuntime';
+import type { Outcome } from './model';
+import { useIsFocused } from '@react-navigation/native';
 
 export function Button({
   label,
@@ -70,17 +76,54 @@ export function Button({
 const label = (tiles: Tile[], id: string) =>
   tiles.find((t) => t.id === id)!.label;
 
+// This adapter is intentionally not registered in the reviewed home.
+export const PreviewActivity: PracticeRuntime['Activity'] = ({
+  itemId,
+  onExit,
+}) => {
+  const focused = useIsFocused();
+  return __DEV__ ? (
+    <Practice key={itemId} focused={focused} single={{ itemId, onExit }} />
+  ) : null;
+};
+
 export function Practice({
   focused,
   initial,
   persist,
+  onReload,
+  single,
 }: {
   focused: boolean;
   initial?: Session;
   persist?: (session: Session | null) => Promise<void>;
+  onReload?: () => void;
+  single?: { itemId: string; onExit: (result?: Outcome) => void };
 }) {
-  const [state, set] = useState(initial ?? begin);
-  const [status, setStatus] = useState('');
+  const [deck] = useState(() =>
+    single ? singlePack(fullDeck, single.itemId) : fullDeck,
+  );
+  const [visit, setVisit] = useState(() => startVisit(initial));
+  const state = visit.session;
+  const [panel, setPanel] = useState<
+    'run' | 'pause' | 'choose' | 'confirm' | 'reload'
+  >('run');
+  const [topic, setTopic] = useState<Topic>();
+  const [solo, setSolo] = useState<string>();
+  const [status, setStatus] = useState(
+    initial?.attempts.length || initial?.round.message
+      ? 'Saved on this device'
+      : 'No saved session',
+  );
+  const [conflict, setConflict] = useState(false);
+  const firstSession = useRef(state);
+  const returned = useRef(false);
+  useEffect(() => {
+    if (single && visit.session.attempts.length && !returned.current) {
+      returned.current = true;
+      single.onExit(singleOutcome(visit));
+    }
+  }, [visit, single]);
   const [retry, setRetry] = useState(0);
   const persistence = useRef(persist);
   const [player] = useState(offlinePlayer);
@@ -90,7 +133,7 @@ export function Practice({
     JSON.stringify(state.round) === JSON.stringify(begin().round);
   useEffect(() => {
     const write = persistence.current;
-    if (!write) return;
+    if (!write || state === firstSession.current || conflict) return;
     let live = true;
     const clear = finished || empty;
     setStatus(clear ? 'Clearing…' : 'Saving…');
@@ -99,17 +142,37 @@ export function Practice({
         if (live)
           setStatus(clear ? 'No saved session' : 'Saved on this device');
       },
-      () => {
+      (error) => {
+        if (live && error instanceof SaveConflict) {
+          setConflict(true);
+          return;
+        }
         if (live) setStatus('Save change failed. An older save may remain.');
       },
     );
     return () => {
       live = false;
     };
-  }, [state, finished, empty, retry]);
-  const notice = (
+  }, [state, finished, empty, retry, conflict]);
+  const notice = conflict ? (
+    <View style={{ gap: 10 }}>
+      <Text accessibilityRole="alert" style={styles.body}>
+        Another visit changed this save. New changes here are temporary.
+      </Text>
+      <Button
+        label="Check latest save"
+        press={() => {
+          stop();
+          setPanel('reload');
+        }}
+      />
+    </View>
+  ) : (
     <>
-      <Text accessibilityLiveRegion="polite" style={styles.eyebrow}>
+      <Text
+        accessibilityLiveRegion={status.includes('failed') ? 'polite' : 'none'}
+        style={styles.eyebrow}
+      >
         {persist ? status : 'This session is not saved.'}
       </Text>
       {status.includes('failed') && (
@@ -148,22 +211,30 @@ export function Practice({
   }, []);
   useEffect(() => {
     if (
-      reader !== false &&
+      panel === 'run' &&
+      !solo &&
+      focused &&
+      reader === true &&
       item &&
-      ['picture', 'action', 'describe'].includes(item.response.kind) &&
-      reader !== null
+      ['picture', 'action', 'describe'].includes(item.response.kind)
     )
-      set((old) => advance(deck, old, { type: 'assisted' }));
-  }, [reader, index]);
-  const send = (action: Action) => set((old) => advance(deck, old, action));
+      send({ type: 'assisted' });
+  }, [reader, index, panel, solo, focused]);
+  function send(action: Action) {
+    if (item) setVisit((old) => stepVisit(deck, old, item.id, action));
+  }
   function stop() {
     player.stop();
     setBusy(false);
   }
   useEffect(() => {
-    if (!focused) stop();
+    function pause() {
+      stop();
+      setPanel((p) => (p === 'run' ? 'pause' : p));
+    }
+    if (!focused) pause();
     const sub = AppState.addEventListener('change', (v) => {
-      if (v !== 'active') stop();
+      if (v !== 'active') pause();
     });
     return () => {
       sub.remove();
@@ -172,7 +243,11 @@ export function Practice({
   }, [focused]);
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
-  }, [index]);
+    if (item && reader && focused && panel === 'run' && !solo)
+      AccessibilityInfo.announceForAccessibility(
+        item.title + '. ' + item.prompt,
+      );
+  }, [index, panel, reader, focused, solo]);
   function play(text: string, event?: 'answerDone' | 'stimulusDone') {
     if (!focused) return;
     setBusy(true);
@@ -184,8 +259,120 @@ export function Practice({
   }
   const reset = () => {
     stop();
-    set(begin());
+    setVisit(startVisit());
+    setPanel('run');
   };
+  if (solo)
+    return (
+      <PreviewActivity
+        itemId={solo}
+        onExit={() => {
+          setSolo(undefined);
+          setPanel('choose');
+        }}
+      />
+    );
+  if (panel === 'confirm' || panel === 'reload')
+    return (
+      <ScrollView contentContainerStyle={styles.page}>
+        <Text style={styles.heading} accessibilityRole="header">
+          {panel === 'reload' ? 'Leave this visit?' : 'Clear and restart?'}
+        </Text>
+        <Text style={styles.body}>
+          {panel === 'reload'
+            ? 'Unsaved changes in this visit will be lost. The newer save will stay on this device.'
+            : persist && !conflict
+              ? 'This removes your saved place and results for this session.'
+              : 'This clears only the current visit.'}
+        </Text>
+        <Button primary label="Keep practicing" press={() => setPanel('run')} />
+        {panel === 'reload' ? (
+          <Button label="Leave and reload" press={() => onReload?.()} />
+        ) : (
+          <Button label="Confirm restart" press={reset} />
+        )}
+      </ScrollView>
+    );
+  if (panel === 'choose')
+    return (
+      <ScrollView contentContainerStyle={styles.page}>
+        <Text style={styles.eyebrow}>DRAFT FOR REVIEW</Text>
+        <Text accessibilityRole="header" style={styles.heading}>
+          Try one activity
+        </Text>
+        <Text style={styles.body}>
+          Your session stays paused. This extra practice is not saved.
+        </Text>
+        <Button
+          label="Return to session"
+          primary
+          press={() => setPanel('run')}
+        />
+        {topic ? (
+          <>
+            <Text
+              accessibilityRole="header"
+              accessibilityLiveRegion="polite"
+              style={styles.body}
+            >
+              {topic}
+            </Text>
+            {forTopic(deck, topic).map((entry) => (
+              <Button
+                key={entry.id}
+                label={entry.title}
+                press={() => setSolo(entry.id)}
+              />
+            ))}
+            <Button label="All topics" press={() => setTopic(undefined)} />
+          </>
+        ) : (
+          (Object.keys(topics) as Topic[]).map((group) => (
+            <Button key={group} label={group} press={() => setTopic(group)} />
+          ))
+        )}
+      </ScrollView>
+    );
+  if (panel === 'pause' && item)
+    return (
+      <ScrollView contentContainerStyle={styles.page}>
+        <Text style={styles.eyebrow}>
+          PAUSED · {index + 1} / {deck.items.length}
+        </Text>
+        <Text style={styles.heading} accessibilityRole="header">
+          {item.title}
+        </Text>
+        {notice}
+        <Button primary label="Resume activity" press={() => setPanel('run')} />
+        {s.supported ? (
+          <Text style={styles.body}>
+            This activity already includes support.
+          </Text>
+        ) : (
+          <>
+            <Text style={styles.body}>
+              Did someone help with this activity?
+            </Text>
+            <Button
+              label="Yes, mark as supported"
+              press={() => send({ type: 'assisted' })}
+            />
+          </>
+        )}
+        {single ? (
+          <Button label="Leave activity" press={() => single.onExit()} />
+        ) : (
+          <>
+            <Button label="Try one activity" press={() => setPanel('choose')} />
+            <Button
+              label="Clear and restart"
+              press={() => setPanel('confirm')}
+            />
+          </>
+        )}
+      </ScrollView>
+    );
+  if (single && !item) return null;
   if (!item)
     return (
       <ScrollView contentContainerStyle={styles.page}>
@@ -431,11 +618,42 @@ export function Practice({
       <Text style={styles.eyebrow}>
         DRAFT FOR REVIEW　 {index + 1} / {deck.items.length}
       </Text>
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel="Activities completed or skipped"
+        accessibilityValue={{ min: 0, max: deck.items.length, now: index }}
+        style={{ height: 8, backgroundColor: '#d2e2df', borderRadius: 4 }}
+      >
+        <View
+          style={{
+            height: 8,
+            borderRadius: 4,
+            backgroundColor: '#16655f',
+            width: `${(100 * index) / deck.items.length}%`,
+          }}
+        />
+      </View>
       <Text accessibilityRole="header" style={styles.heading}>
         {item.title}
       </Text>
       <Text style={styles.body}>{item.prompt}</Text>
-      {busy && <Button label="Stop audio" press={stop} />}
+      <Button
+        label={busy ? 'Stop audio' : 'Pause'}
+        press={() => {
+          stop();
+          if (!busy) setPanel('pause');
+        }}
+      />
+      {single && (
+        <Button
+          label="Leave activity"
+          press={() => {
+            stop();
+            single.onExit();
+          }}
+        />
+      )}
       {content()}
       <Text accessibilityLiveRegion="polite" style={styles.body}>
         {done ? 'Ready to continue.' : s.message || 'Take your time.'}
@@ -482,7 +700,15 @@ export function Practice({
       )}
       {notice}
       <Button label="Skip" press={() => finish('skip')} />
-      <Button label="Clear and restart" press={reset} />
+      {!single && (
+        <Button
+          label="Clear and restart"
+          press={() => {
+            stop();
+            setPanel('confirm');
+          }}
+        />
+      )}
     </ScrollView>
   );
 }

@@ -188,7 +188,7 @@ export type Event =
 export function update(r: Response, s: Round, e: Event): Round {
   switch (e.type) {
     case 'assisted':
-      return { ...s, supported: true };
+      return s.supported ? s : { ...s, supported: true };
     case 'hint':
       return { ...s, supported: true, hintShown: true, message: 'Hint shown.' };
     case 'reveal':

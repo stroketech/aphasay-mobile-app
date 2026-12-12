@@ -21,7 +21,7 @@ const vault = checkpointQueue({
 });
 const hash = (text: string) =>
   Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text);
-type Slot = { key: string; digest: string };
+type Slot = { save: (value: string | null) => Promise<void>; digest: string };
 export function LanguagePracticeScreen() {
   const focused = useIsFocused();
   const profile = useProfileStore((s) => s.profile?.id);
@@ -32,6 +32,8 @@ export function LanguagePracticeScreen() {
     setup && profile && !loading
       ? JSON.stringify(['aphasay-practice', account ?? null, profile])
       : null;
+  if (loading)
+    return <Text accessibilityRole="alert">Checking your profile…</Text>;
   return __DEV__ ? (
     <PrivateVisit key={scope ?? 'guest'} scope={scope} focused={focused} />
   ) : null;
@@ -49,6 +51,7 @@ function PrivateVisit({
   const [mode, setMode] = useState<
     'loading' | 'choose' | 'error' | 'temporary' | 'private'
   >(scope ? 'loading' : 'temporary');
+  const [confirm, setConfirm] = useState(false);
   const [retry, reload] = useState(0);
   useEffect(() => {
     if (!scope) return;
@@ -57,8 +60,9 @@ function PrivateVisit({
       const key = 'aphasay.practice.' + (await hash(scope!));
       const digest = await hash(JSON.stringify(deck));
       if (!live) return;
-      setSlot({ key, digest });
-      const raw = await vault.read(key);
+      const { raw, save } = await vault.open(key);
+      if (!live) return;
+      setSlot({ save, digest });
       const prior = raw === null ? undefined : restore(deck, digest, raw);
       if (live) {
         setSaved(prior);
@@ -72,13 +76,54 @@ function PrivateVisit({
       live = false;
     };
   }, [scope, retry]);
+  function refresh() {
+    setSlot(undefined);
+    setSaved(undefined);
+    setConfirm(false);
+    setMode('loading');
+    reload((n) => n + 1);
+  }
+  if (confirm && slot)
+    return (
+      <ScrollView
+        contentContainerStyle={{ padding: 24, gap: 16, paddingBottom: 150 }}
+      >
+        <Text
+          style={{ fontSize: 26, fontWeight: '700' }}
+          accessibilityRole="header"
+        >
+          Delete this saved session?
+        </Text>
+        <Text style={{ fontSize: 19 }}>
+          Your place and results for this session will be removed from this
+          device.
+        </Text>
+        <Button
+          label="Keep saved practice"
+          primary
+          press={() => setConfirm(false)}
+        />
+        <Button
+          label="Delete this session"
+          press={() => {
+            setConfirm(false);
+            setMode('loading');
+            slot.save(null).then(refresh, () => {
+              setSlot(undefined);
+              setMode('error');
+            });
+          }}
+        />
+      </ScrollView>
+    );
   if (mode === 'private' && slot)
     return (
       <Practice
         focused={focused}
         initial={saved ?? begin()}
+        onReload={refresh}
         persist={(state) =>
-          vault.save(slot.key, state ? encode(deck, state, slot.digest) : null)
+          slot.save(state ? encode(deck, state, slot.digest) : null)
         }
       />
     );
@@ -100,15 +145,10 @@ function PrivateVisit({
           {mode === 'error' ? (
             <>
               <Text accessibilityRole="alert">
-                Could not open saved practice. It may belong to an older deck.
+                Could not read or change this save. Try again or practice
+                without saving.
               </Text>
-              <Button
-                label="Try again"
-                press={() => {
-                  setMode('loading');
-                  reload((n) => n + 1);
-                }}
-              />
+              <Button label="Try again" press={refresh} />
             </>
           ) : (
             <>
@@ -117,6 +157,13 @@ function PrivateVisit({
                 device. Anyone using this profile can resume. Finishing or
                 clearing removes the save.
               </Text>
+              {saved && (
+                <Text style={{ fontSize: 19, fontWeight: '600' }}>
+                  Resume at activity {saved.attempts.length + 1} of{' '}
+                  {deck.items.length} ·{' '}
+                  {deck.items[saved.attempts.length].title}
+                </Text>
+              )}
               <Button
                 primary
                 label={
@@ -135,16 +182,7 @@ function PrivateVisit({
           {slot && (saved || mode === 'error') && (
             <Button
               label="Delete saved practice"
-              press={() => {
-                setMode('loading');
-                vault.save(slot.key, null).then(
-                  () => {
-                    setSaved(undefined);
-                    setMode('choose');
-                  },
-                  () => setMode('error'),
-                );
-              }}
+              press={() => setConfirm(true)}
             />
           )}
         </>

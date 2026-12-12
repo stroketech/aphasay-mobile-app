@@ -136,6 +136,7 @@ type Storage = {
   write: (key: string, value: string) => Promise<void>;
   clear: (key: string) => Promise<void>;
 };
+export class SaveConflict extends Error {}
 export function checkpointQueue(storage: Storage) {
   let tail = Promise.resolve();
   function enqueue<T>(run: () => Promise<T>) {
@@ -146,7 +147,28 @@ export function checkpointQueue(storage: Storage) {
     );
     return pending;
   }
+  // Compare against the last acknowledged write inside the same queue as reads.
+  // Two mounted visits must never silently replace each other's progress.
+  function open(key: string) {
+    return enqueue(async () => {
+      let expected = await storage.read(key);
+      return {
+        raw: expected,
+        save: (value: string | null) =>
+          enqueue(async () => {
+            const latest = await storage.read(key);
+            if (latest !== expected)
+              throw new SaveConflict('Practice changed in another visit');
+            if (latest === value) return;
+            if (value === null) await storage.clear(key);
+            else await storage.write(key, value);
+            expected = value;
+          }),
+      };
+    });
+  }
   return {
+    open,
     read: (key: string) => enqueue(() => storage.read(key)),
     save: (key: string, value: string | null) =>
       enqueue(() =>
