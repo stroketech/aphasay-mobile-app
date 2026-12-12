@@ -1,0 +1,32 @@
+import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import type { Player } from './playback';
+
+export function prepare() {
+  return setAudioModeAsync({
+    playsInSilentMode: false,
+    allowsRecording: false,
+    shouldPlayInBackground: false,
+  });
+}
+
+export function openClip(asset: number): Player {
+  const player = createAudioPlayer(asset, { updateInterval: 50 });
+  return {
+    play: () => player.play(),
+    rewind: () => player.seekTo(0),
+    release() {
+      try { player.pause(); } finally { player.remove(); }
+    },
+    listen(callback) {
+      let started = false;
+      const sub = player.addListener('playbackStatusUpdate', status => {
+        if (status.didJustFinish) callback('ended');
+        else if (status.playing) {
+          if (!started) callback('playing');
+          started = true;
+        } else if (started && !status.isBuffering) callback('interrupted');
+      });
+      return () => sub.remove();
+    },
+  };
+}

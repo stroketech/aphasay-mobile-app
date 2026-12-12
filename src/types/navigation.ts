@@ -40,6 +40,7 @@ export type FastCheckStackParamList = {
 // ── AphaSay/Speak Stack ──
 export type AphaSayStackParamList = {
   VoiceBridgeHome: undefined;
+  PronunciationReview: undefined;
   Talk: undefined;
   MultiOption: { alternatives: string[]; original: string };
   QuickPhrases: undefined;

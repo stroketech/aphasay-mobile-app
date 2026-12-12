@@ -23,6 +23,10 @@ export function AphaSayStack() {
         component={VoiceBridgeHomeScreen}
         options={{ title: 'Speak', headerShown: false }}
       />
+      {__DEV__ && (
+        <Stack.Screen name="PronunciationReview" options={{ title: "Practice" }}
+          getComponent={() => require("../../practice/pronunciation/PracticeReview").PracticeReview} />
+      )}
       <Stack.Screen name="Talk" component={TalkScreen} options={{ title: 'Talk' }} />
       <Stack.Screen name="MultiOption" component={MultiOptionScreen} options={{ title: 'Choose' }} />
       <Stack.Screen name="QuickPhrases" component={QuickPhrasesScreen} options={{ title: 'Phrases' }} />
