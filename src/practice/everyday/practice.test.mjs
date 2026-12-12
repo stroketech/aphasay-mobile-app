@@ -62,3 +62,22 @@ test('skip clears clues and retries without credit', () => {
   assert.deepEqual(advance(advance(advance(start, 'retry'), 'hint'), 'skip'), { index: 1, cue: 0 });
   assert.deepEqual(advance(start, 'match'), { ...start, answer: 'matched' });
 });
+
+import { readingDraft } from './reading.ts';
+
+test('reading adapter preserves meaning and cannot authorize publishing', () => {
+  const items = catalog.packs.flatMap(p => p.items);
+  const draft = readingDraft(items, catalog.locale, catalog.source_version);
+  assert.equal(draft.publishable, false);
+  assert.equal(draft.review, 'pending');
+  draft.items.forEach(({ response, id, prompt }, i) => {
+    assert.equal(id, items[i].exercise_id);
+    assert.ok(prompt.includes(items[i].stimulus));
+    assert.equal(response.kind, 'read');
+    assert.equal(response.options.find(o => o.id === response.target).label, items[i].model_cue);
+  });
+  assert.throws(() => readingDraft(items, 'fr', '1'));
+  assert.throws(() => readingDraft([items[0], items[0]], 'en-US', '1'));
+  const invalid = { ...items[0], response: { ...items[0].response, accepted_answers: [] } };
+  assert.throws(() => readingDraft([invalid], 'en-US', '1'));
+});

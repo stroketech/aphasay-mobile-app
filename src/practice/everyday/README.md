@@ -20,3 +20,7 @@ The single review record covers this entire locale and version. A change to word
 - [ ] On iOS and Android test airplane mode, device mute, interruptions, rapid play/stop, exit, topic changes, TalkBack and VoiceOver focus and live announcements, largest system text, comfort mode and no audio. Verify release builds hide the preview.
 
 Run `node --test src/practice/everyday/practice.test.mjs` with Node 24. Screenshots in the review folder are Chromium React Native Web captures with browser audio, theme, safe area and font adapters. Native verification remains open.
+
+### Parallel drafts
+
+Use `readingDraft(catalog.packs.flatMap(p => p.items), catalog.locale, catalog.source_version)` from reading.ts for the reading subset in #15. Tested against 8eb95dd. Keep audio and example cues keyed by item ID in the source catalog. The adapter alone does not add those controls to #15. Its output is always pending and nonpublishable. The home in #11 and the player in #15 both introduce src/practice/runtime.ts with different responsibilities. Reconcile those exports before binding the approved pack to the home. Keep getPracticeRuntime disabled for draft data.
