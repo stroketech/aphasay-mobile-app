@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "speech": [
+    [{"outcome":"said","maxCue":0},"independent"],
+    [{"outcome":"said","maxCue":1},"supported"],
+    [{"outcome":"said","maxCue":4},"supported"],
+    [{"outcome":"tried","maxCue":0},"unscored"],
+    [{"outcome":"skipped","maxCue":2},"skipped"]
+  ],
+  "practice": [
+    ["name",["answerDone","answerDone"],"tried","supported","said"],
+    ["name",["failed"],"tried","independent","said"],
+    ["name",["answerDone"],null,"unscored",null],
+    ["action",["assisted"],"tried","supported","said"],
+    ["conversation",[],"not-yet","not-yet",null],
+    ["listen",["stimulusDone","stimulusDone",{"type":"tap","id":"pear"}],null,"independent",null],
+    ["directions",["failed",{"type":"tap","id":"key"}],null,"unscored",null],
+    ["picture",["assisted",{"type":"tap","id":"key"}],null,"supported",null]
+  ]
+}

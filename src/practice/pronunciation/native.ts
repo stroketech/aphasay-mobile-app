@@ -20,7 +20,8 @@ export function openClip(asset: number): Player {
     listen(callback) {
       let started = false;
       const sub = player.addListener('playbackStatusUpdate', status => {
-        if (status.didJustFinish) callback('ended');
+        if (status.mute || ['failed','error'].includes(status.playbackState)) callback('error');
+        else if (status.didJustFinish) callback(status.isLoaded && status.duration > 0 ? 'ended' : 'error');
         else if (status.playing) {
           if (!started) callback('playing');
           started = true;

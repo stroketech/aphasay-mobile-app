@@ -7,11 +7,38 @@ type Match = {
   right: Tile[];
   links: Link[];
 };
-type Response =
+export type Response =
   | Match
-  | { kind: 'listen' | 'read'; options: Tile[]; target: string }
+  | {
+      kind:
+        | 'listen'
+        | 'read'
+        | 'picture'
+        | 'yesno'
+        | 'association'
+        | 'completion'
+        | 'functional';
+      options: Tile[];
+      target: string;
+    }
   | { kind: 'name'; asset: 'cup-v1'; answer: string }
-  | { kind: 'repeat'; answer: string }
+  | {
+      kind:
+        | 'repeat'
+        | 'action'
+        | 'describe'
+        | 'category'
+        | 'conversation'
+        | 'repair'
+        | 'aloud'
+        | 'script';
+      answer: string;
+    }
+  | { kind: 'directions'; instruction: string; tiles: Tile[]; order: string[] }
+  | {
+      kind: 'features';
+      steps: { prompt: string; options: Tile[]; target: string }[];
+    }
   | { kind: 'sequence' | 'spell'; tiles: Tile[]; order: string[] };
 export type Activity = {
   id: string;
@@ -149,6 +176,7 @@ export const start = (): Round => ({
 export type Event =
   | {
       type:
+        | 'assisted'
         | 'hint'
         | 'reveal'
         | 'undo'
@@ -159,6 +187,8 @@ export type Event =
   | { type: 'tap'; id: string };
 export function update(r: Response, s: Round, e: Event): Round {
   switch (e.type) {
+    case 'assisted':
+      return s.supported ? s : { ...s, supported: true };
     case 'hint':
       return { ...s, supported: true, hintShown: true, message: 'Hint shown.' };
     case 'reveal':
@@ -169,7 +199,7 @@ export function update(r: Response, s: Round, e: Event): Round {
         message: 'Audio unavailable. Try again or show the answer.',
       };
     case 'answerDone':
-      return r.kind === 'name'
+      return 'answer' in r && r.kind !== 'repeat' && r.kind !== 'aloud'
         ? {
             ...s,
             supported: true,
@@ -178,7 +208,7 @@ export function update(r: Response, s: Round, e: Event): Round {
           }
         : s;
     case 'stimulusDone':
-      return r.kind === 'listen'
+      return r.kind === 'listen' || r.kind === 'directions'
         ? { ...s, heard: true, message: 'Choose a word.' }
         : s;
     case 'undo':
@@ -193,6 +223,13 @@ export function update(r: Response, s: Round, e: Event): Round {
   if (s.done.includes(id)) return s;
   const retry = { ...s, supported: true, message: 'Try again, or use a hint.' };
   switch (r.kind) {
+    case 'features': {
+      const step = r.steps[s.done.length];
+      if (!step?.options.some((t) => t.id === id)) return s;
+      return step.target === id
+        ? { ...s, done: [...s.done, id], message: 'Matched.' }
+        : retry;
+    }
     case 'groups':
     case 'pairs': {
       const left = r.left.find((t) => t.id === id);
@@ -208,13 +245,21 @@ export function update(r: Response, s: Round, e: Event): Round {
         message: 'Matched.',
       };
     }
+    case 'directions':
     case 'spell':
     case 'sequence':
+      if (s.done.length >= r.order.length) return s;
+      if (r.kind === 'directions' && !s.heard && !s.reveal) return s;
       if (!r.tiles.some((t) => t.id === id)) return s;
       return r.order[s.done.length] === id
         ? { ...s, done: [...s.done, id], message: 'Added.' }
         : retry;
     case 'listen':
+    case 'picture':
+    case 'yesno':
+    case 'association':
+    case 'completion':
+    case 'functional':
     case 'read':
       if (
         s.done.length ||
@@ -231,13 +276,21 @@ export function update(r: Response, s: Round, e: Event): Round {
 }
 export function complete(r: Response, s: Round) {
   switch (r.kind) {
+    case 'features':
+      return s.done.length === r.steps.length;
     case 'pairs':
     case 'groups':
       return s.done.length === r.left.length;
     case 'sequence':
+    case 'directions':
     case 'spell':
       return s.done.length === r.order.length;
     case 'listen':
+    case 'picture':
+    case 'yesno':
+    case 'association':
+    case 'completion':
+    case 'functional':
     case 'read':
       return s.done.length === 1;
     default:
@@ -256,7 +309,7 @@ export function advance(pack: Pack, state: Session, e: Action): Session {
     s = state.round;
   if (e.type !== 'finish') return { ...state, round: update(r, s, e) };
   if (e.itemId !== item.id) return state;
-  const self = r.kind === 'name' || r.kind === 'repeat';
+  const self = 'answer' in r;
   const result: Result =
     e.rating === 'skip'
       ? 'skipped'
