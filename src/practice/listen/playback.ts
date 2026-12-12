@@ -5,6 +5,7 @@ type Status = {
   isLoaded: boolean;
   mute: boolean;
   playbackState: string;
+  isBuffering?: boolean;
 };
 type Player = {
   addListener(event: 'playbackStatusUpdate', fn: (s: Status) => void): { remove(): void };
@@ -13,6 +14,16 @@ type Player = {
   release(): void;
   remove(): void;
 };
+
+// A native interruption can invalidate a player before teardown. Attempt each
+// remaining operation even if one handle is already gone.
+function cleanup(operation: () => void) {
+  try {
+    operation();
+  } catch {
+    /* already detached */
+  }
+}
 
 export function playOnce(create: () => Player, report: (heard: boolean) => void) {
   let player: Player | undefined;
@@ -25,21 +36,26 @@ export function playOnce(create: () => Player, report: (heard: boolean) => void)
     if (closed) return;
     closed = true;
     clearTimeout(watchdog);
-    subscription?.remove();
-    player?.pause();
-    player?.remove();
-    player?.release();
+    cleanup(() => subscription?.remove());
+    cleanup(() => player?.pause());
+    cleanup(() => player?.remove());
+    cleanup(() => player?.release());
     if (heard !== undefined) report(heard);
   }
   try {
     player = create();
     subscription = player.addListener('playbackStatusUpdate', (status) => {
+      if (closed) return;
       if (status.mute || ['failed', 'error'].includes(status.playbackState)) finish(false);
-      else if (status.didJustFinish) finish(status.isLoaded && status.duration > 0);
+      else if (status.didJustFinish)
+        finish(
+          started && status.isLoaded && Number.isFinite(status.duration) && status.duration > 0,
+        );
       else if (status.playing) started = true;
-      else if (started) finish(false);
+      else if (started && !status.isBuffering) finish(false);
     });
-    if (!closed) player.play();
+    if (closed) cleanup(() => subscription?.remove());
+    else player.play();
   } catch {
     finish(false);
   }
