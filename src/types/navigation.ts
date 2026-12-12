@@ -1,8 +1,9 @@
 import { NavigatorScreenParams } from '@react-navigation/native';
-import { CheckResult, TriageSession, ConversationSession, QuickPhrase } from './models';
+import { CheckResult, TriageSession, ConversationSession } from './models';
 
 // ── Root Stack ──
 export type RootStackParamList = {
+  PracticeHomeSession: undefined;
   Disclaimer: undefined;
   Onboarding: NavigatorScreenParams<OnboardingStackParamList>;
   MainTabs: NavigatorScreenParams<MainTabParamList>;
@@ -39,17 +40,18 @@ export type FastCheckStackParamList = {
 
 // ── AphaSay/Speak Stack ──
 export type AphaSayStackParamList = {
+  LanguagePractice: undefined;
   VoiceBridgeHome: undefined;
   ConversationCards: undefined;
   Talk: undefined;
   MultiOption: { alternatives: string[]; original: string };
   QuickPhrases: undefined;
-  QuickPhraseEditor: { phrase?: QuickPhrase };
   SessionHistory: undefined;
   SessionDetail: { session: ConversationSession };
   ProgressDashboard: undefined;
   CaregiverDashboard: undefined;
   PatientProfileSetup: undefined;
+  PronunciationReview: undefined;
 };
 
 // ── Selfi Mode Stack (NEW) ──

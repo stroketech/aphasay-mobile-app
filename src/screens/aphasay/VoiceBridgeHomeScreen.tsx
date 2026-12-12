@@ -23,8 +23,8 @@ interface ShortcutTile {
 }
 
 const SHORTCUTS: ShortcutTile[] = [
+  { title: 'Communication board', icon: 'clipboard-text-outline', to: 'QuickPhrases', tone: 'secondary' },
   { title: 'Conversation cards', icon: 'card-text-outline', to: 'ConversationCards', tone: 'primary' },
-  { title: 'Quick Phrases', icon: 'clipboard-text-outline', to: 'QuickPhrases', tone: 'secondary' },
   { title: 'History', icon: 'history', to: 'SessionHistory', tone: 'tertiary' },
   { title: 'Progress', icon: 'chart-line-variant', to: 'ProgressDashboard', tone: 'success' },
 ];
@@ -175,6 +175,11 @@ export function VoiceBridgeHomeScreen({ navigation }: Props) {
           })}
         </View>
 
+        {__DEV__ && (
+          <Button mode="outlined" onPress={() => navigation.navigate('LanguagePractice')}>
+            Practice preview
+          </Button>
+        )}
         <View style={styles.footerActions}>
           {userRole === UserRole.Caregiver && (
             <Button
@@ -194,6 +199,11 @@ export function VoiceBridgeHomeScreen({ navigation }: Props) {
           >
             Set up profile
           </Button>
+          {__DEV__ && (
+            <Button mode="outlined" onPress={() => navigation.navigate("PronunciationReview")}>
+              Practice · Word audio review
+            </Button>
+          )}
         </View>
       </ScrollView>
 

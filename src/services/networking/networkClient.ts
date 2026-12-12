@@ -15,12 +15,16 @@ export async function jsonRequest<T>(
     method?: string;
     headers?: Record<string, string>;
     body?: unknown;
+    signal?: AbortSignal;
     timeout?: number;
   } = {},
 ): Promise<T> {
   const { method = 'GET', headers = {}, body, timeout = DEFAULT_TIMEOUT } = options;
 
   const controller = new AbortController();
+  const cancel = () => controller.abort();
+  if (options.signal?.aborted) cancel();
+  options.signal?.addEventListener('abort', cancel);
   const timeoutId = setTimeout(() => controller.abort(), timeout);
 
   try {
@@ -41,6 +45,7 @@ export async function jsonRequest<T>(
 
     return (await response.json()) as T;
   } finally {
+    options.signal?.removeEventListener('abort', cancel);
     clearTimeout(timeoutId);
   }
 }
