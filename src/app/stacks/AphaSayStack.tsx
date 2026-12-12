@@ -24,6 +24,13 @@ export function AphaSayStack() {
         options={{ title: 'Speak', headerShown: false }}
       />
       <Stack.Screen name="Talk" component={TalkScreen} options={{ title: 'Talk' }} />
+      {__DEV__ && (
+        <Stack.Screen
+          name="LanguagePractice"
+          getComponent={() => require('../../practice/LanguagePracticeScreen').LanguagePracticeScreen}
+          options={{ title: 'Language practice' }}
+        />
+      )}
       <Stack.Screen name="MultiOption" component={MultiOptionScreen} options={{ title: 'Choose' }} />
       <Stack.Screen name="QuickPhrases" component={QuickPhrasesScreen} options={{ title: 'Phrases' }} />
       <Stack.Screen name="QuickPhraseEditor" component={QuickPhraseEditorScreen} options={{ title: 'Edit Phrase' }} />

@@ -174,6 +174,11 @@ export function VoiceBridgeHomeScreen({ navigation }: Props) {
           })}
         </View>
 
+        {__DEV__ && (
+          <Button mode="outlined" onPress={() => navigation.navigate('LanguagePractice')}>
+            Practice preview
+          </Button>
+        )}
         <View style={styles.footerActions}>
           {userRole === UserRole.Caregiver && (
             <Button
