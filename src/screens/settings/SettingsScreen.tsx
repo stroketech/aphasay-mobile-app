@@ -1,3 +1,4 @@
+import { deleteTalkClip } from '../../services/device/talkClip';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, ScrollView, View, Pressable, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -146,15 +147,29 @@ export function SettingsScreen() {
   const handleClearSessions = () => {
     Alert.alert(
       'Delete all conversation history?',
-      `${sessions.length} session${sessions.length === 1 ? '' : 's'} will be removed permanently.`,
+      `${sessions.length} session${sessions.length === 1 ? '' : 's'} and linked local recordings will be removed permanently.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Delete',
           style: 'destructive',
           onPress: () => {
-            clearSessions();
-            showSnack('History cleared.');
+            const failed = useSessionStore.getState().sessions.filter(session => {
+              if (!session.audioUrl?.startsWith('file:')) return false;
+              try {
+                deleteTalkClip(session.audioUrl);
+                return false;
+              } catch {
+                return true;
+              }
+            });
+            if (failed.length) {
+              useSessionStore.getState().setSessions(failed);
+              showSnack('Some recordings could not be deleted. Their entries remain for retry.');
+            } else {
+              clearSessions();
+              showSnack('History cleared.');
+            }
           },
         },
       ],
