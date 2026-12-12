@@ -191,7 +191,7 @@ export function VoiceCloneSetupScreen() {
         mode="contained"
         icon="record-circle"
         onPress={handleStartRecording}
-        contentStyle={{ height: 56 }}
+        contentStyle={{ minHeight: 56 }}
       >
         {sampleUris.length === 0 ? 'Start recording samples' : `Record sample ${activeIndex + 1}`}
       </Button>
@@ -230,7 +230,7 @@ export function VoiceCloneSetupScreen() {
         onPress={() => {
           void handleStopRecording();
         }}
-        contentStyle={{ height: 56 }}
+        contentStyle={{ minHeight: 56 }}
       >
         Stop & save sample
       </Button>
@@ -376,7 +376,7 @@ export function VoiceCloneSetupScreen() {
           style={{ backgroundColor: theme.colors.primaryContainer }}
           color={theme.colors.onPrimaryContainer}
         />
-        <Text variant="headlineLarge" style={styles.title}>
+        <Text variant="headlineLarge" accessibilityRole="header" style={styles.title}>
           Voice Clone
         </Text>
         <Text

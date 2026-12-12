@@ -33,7 +33,7 @@ export function LoginScreen() {
             style={{ backgroundColor: theme.colors.primaryContainer }}
             color={theme.colors.onPrimaryContainer}
           />
-          <Text variant="headlineLarge" style={styles.title}>
+          <Text variant="headlineLarge" accessibilityRole="header" style={styles.title}>
             AphaSay
           </Text>
           <Text
@@ -83,7 +83,7 @@ export function LoginScreen() {
             loading={isLoading}
             disabled={!email || !password}
             style={{ marginTop: Spacing.md }}
-            contentStyle={{ height: 52 }}
+            contentStyle={{ minHeight: 52 }}
           >
             {isSignUp ? 'Create Account' : 'Sign In'}
           </Button>

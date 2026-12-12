@@ -27,7 +27,7 @@ export function ProgressDashboardScreen() {
       style={{ flex: 1, backgroundColor: theme.colors.background }}
       contentContainerStyle={styles.content}
     >
-      <Text variant="headlineLarge">Progress</Text>
+      <Text accessibilityRole="header" variant="headlineLarge">Conversation activity</Text>
 
       <View style={styles.grid}>
         <Card mode="elevated" style={styles.statCard}>
@@ -42,7 +42,7 @@ export function ProgressDashboardScreen() {
               {sessions.length}
             </Text>
             <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-              Total Sessions
+              Saved conversations
             </Text>
           </Card.Content>
         </Card>
@@ -55,10 +55,10 @@ export function ProgressDashboardScreen() {
               color={theme.colors.onSecondaryContainer}
             />
             <Text variant="displaySmall" style={{ color: theme.colors.primary }}>
-              {Math.round(avgConfidence * 100)}%
+              {recentSessions.length ? `${Math.round(avgConfidence * 100)}%` : '—'}
             </Text>
-            <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-              Avg Confidence
+            <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant, textAlign: 'center' }}>
+              Average confidence in suggested words
             </Text>
           </Card.Content>
         </Card>
@@ -66,8 +66,9 @@ export function ProgressDashboardScreen() {
 
       <Card mode="contained" style={{ marginTop: Spacing.md }}>
         <Card.Title
-          title="This Week"
-          subtitle={`${recentSessions.length} sessions in the last 7 days`}
+          title="Last 7 days"
+          subtitle={`${recentSessions.length} saved conversation${recentSessions.length === 1 ? '' : 's'}`}
+          subtitleNumberOfLines={0}
           left={(props) => <Avatar.Icon {...props} icon="calendar-week" />}
         />
       </Card>
@@ -77,7 +78,7 @@ export function ProgressDashboardScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: Spacing.md, paddingBottom: Spacing.xxl, gap: Spacing.md },
-  grid: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.lg },
-  statCard: { flex: 1 },
+  grid: { gap: Spacing.sm },
+  statCard: { width: '100%' },
   statCardContent: { alignItems: 'center', gap: Spacing.xs },
 });

@@ -54,7 +54,7 @@ export function ArmCheckScreen() {
           <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>
             Step 2 of 3
           </Text>
-          <Text variant="headlineMedium" style={{ color: theme.colors.primary }}>
+          <Text accessibilityRole="header" variant="headlineMedium" style={{ color: theme.colors.primary }}>
             Arm Check
           </Text>
         </View>
@@ -87,7 +87,7 @@ export function ArmCheckScreen() {
           icon="check"
           onPress={() => setReadyAcknowledged(true)}
           style={{ marginTop: Spacing.lg }}
-          contentStyle={{ height: 52 }}
+          contentStyle={{ minHeight: 52 }}
         >
           I'm ready
         </Button>
@@ -101,7 +101,7 @@ export function ArmCheckScreen() {
         <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>
           Step 2 of 3
         </Text>
-        <Text variant="headlineMedium" style={{ color: theme.colors.primary }}>
+        <Text accessibilityRole="header" variant="headlineMedium" style={{ color: theme.colors.primary }}>
           Arm Check
         </Text>
         <Text
@@ -182,7 +182,7 @@ export function ArmCheckScreen() {
           icon="play"
           onPress={start}
           style={{ marginTop: Spacing.lg }}
-          contentStyle={{ height: 52 }}
+          contentStyle={{ minHeight: 52 }}
         >
           Start Arm Check
         </Button>
@@ -253,7 +253,7 @@ export function ArmCheckScreen() {
           </Card>
 
           {result.outcome === CheckOutcome.Inconclusive ? (
-            <Button mode="outlined" icon="refresh" onPress={reset} contentStyle={{ height: 52 }}>
+            <Button mode="outlined" icon="refresh" onPress={reset} contentStyle={{ minHeight: 52 }}>
               Try again
             </Button>
           ) : null}
@@ -262,7 +262,7 @@ export function ArmCheckScreen() {
             mode="contained"
             icon="arrow-right"
             onPress={handleContinue}
-            contentStyle={{ height: 52 }}
+            contentStyle={{ minHeight: 52 }}
           >
             Continue to Speech Check
           </Button>

@@ -23,14 +23,14 @@ export function SessionHistoryScreen({ navigation }: Props) {
           style={{ backgroundColor: theme.colors.secondaryContainer }}
           color={theme.colors.onSecondaryContainer}
         />
-        <Text variant="headlineSmall" style={{ marginTop: Spacing.md }}>
+        <Text accessibilityRole="header" variant="headlineSmall" style={{ marginTop: Spacing.md }}>
           No sessions yet
         </Text>
         <Text
           variant="bodyMedium"
           style={{ color: theme.colors.onSurfaceVariant, textAlign: 'center', marginTop: Spacing.xs }}
         >
-          Your conversation history will appear here
+          Saved conversations will appear here.
         </Text>
       </View>
     );
@@ -44,10 +44,11 @@ export function SessionHistoryScreen({ navigation }: Props) {
       keyExtractor={(item) => item.id}
       ItemSeparatorComponent={() => <View style={{ height: Spacing.sm }} />}
       renderItem={({ item }) => (
-        <Card mode="elevated" onPress={() => navigation.navigate('SessionDetail', { session: item })}>
+        <Card mode="elevated" accessibilityRole="button" onPress={() => navigation.navigate('SessionDetail', { session: item })}>
           <Card.Title
-            title={item.reconstructedText || 'No reconstruction'}
-            titleNumberOfLines={1}
+            title={item.reconstructedText || 'No suggested message'}
+            titleNumberOfLines={3}
+            subtitleNumberOfLines={0}
             subtitle={`${formatDate(item.timestamp)} at ${formatTime(item.timestamp)}`}
             left={(props) => <Avatar.Icon {...props} icon="message-text-outline" />}
           />

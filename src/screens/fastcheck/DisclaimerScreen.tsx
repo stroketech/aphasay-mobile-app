@@ -20,8 +20,8 @@ export function DisclaimerScreen() {
             color={theme.custom.onWarningContainer}
           />
           <Text
-            variant="headlineLarge"
-            style={[styles.title, { color: theme.custom.warning }]}
+            accessibilityRole="header" variant="headlineLarge"
+            style={[styles.title, { color: theme.custom.onWarningContainer }]}
           >
             {DisclaimerCopy.title}
           </Text>
@@ -41,7 +41,7 @@ export function DisclaimerScreen() {
           mode="contained"
           icon="check"
           onPress={acknowledgeDisclaimer}
-          contentStyle={{ height: 52 }}
+          contentStyle={{ minHeight: 52 }}
         >
           {DisclaimerCopy.acknowledgeButton}
         </Button>

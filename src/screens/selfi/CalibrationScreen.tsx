@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { View, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { View, ScrollView, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Text, Avatar, Button, ProgressBar } from 'react-native-paper';
@@ -108,14 +108,14 @@ export function CalibrationScreen({ navigation }: Props) {
 
   if (step === 'done') {
     return (
-      <View style={[styles.centered, { backgroundColor: theme.colors.background }]}>
+      <ScrollView style={{ backgroundColor: theme.colors.background }} contentContainerStyle={styles.centered}>
         <Avatar.Icon
           icon="check-circle"
           size={120}
           style={{ backgroundColor: theme.custom.successContainer }}
           color={theme.custom.success}
         />
-        <Text variant="headlineLarge" style={[styles.doneTitle, { color: theme.custom.success }]}>
+        <Text accessibilityRole="header" variant="headlineLarge" style={[styles.doneTitle, { color: theme.custom.success }]}>
           Calibration Complete
         </Text>
         <Text
@@ -129,11 +129,11 @@ export function CalibrationScreen({ navigation }: Props) {
           icon="check"
           onPress={() => navigation.goBack()}
           style={{ marginTop: Spacing.xl, alignSelf: 'stretch' }}
-          contentStyle={{ height: 52 }}
+          contentStyle={{ minHeight: 52 }}
         >
           Done
         </Button>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -141,49 +141,51 @@ export function CalibrationScreen({ navigation }: Props) {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <View style={styles.header}>
-        <Text variant="titleLarge" style={{ color: theme.colors.primary }}>
-          {info.title}
-        </Text>
-        <Text
-          variant="bodyMedium"
-          style={[styles.headerSubtitle, { color: theme.colors.onSurfaceVariant }]}
-        >
-          {info.instruction}
-        </Text>
-        <ProgressBar progress={info.progress} style={styles.progress} />
-      </View>
-
-      <View
-        style={[styles.cameraArea, { backgroundColor: theme.colors.surfaceVariant }]}
-        onLayout={handleCameraLayout}
-      >
-        <MediapipeCamera
-          style={StyleSheet.absoluteFillObject}
-          solution={detection}
-          activeCamera="front"
-        />
-        {isTracking && landmarks && frameDims && viewDims && (
-          <FastFaceOverlay
-            landmarks={landmarks}
-            viewWidth={viewDims.width}
-            viewHeight={viewDims.height}
-            frameWidth={frameDims.width}
-            frameHeight={frameDims.height}
-            asymmetry={asymmetry}
-            isFrontCamera
-          />
-        )}
-        <View style={styles.cameraOverlay} pointerEvents="none">
-          <Avatar.Icon
-            icon={info.icon}
-            size={96}
-            style={{ backgroundColor: 'rgba(255,255,255,0.85)' }}
-            color={theme.colors.onSurface}
-          />
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.header}>
+          <Text accessibilityRole="header" variant="titleLarge" style={{ color: theme.colors.primary }}>
+            {info.title}
+          </Text>
+          <Text
+            variant="bodyMedium"
+            style={[styles.headerSubtitle, { color: theme.colors.onSurfaceVariant }]}
+          >
+            {info.instruction}
+          </Text>
+          <ProgressBar progress={info.progress} style={styles.progress} />
         </View>
-      </View>
 
+        <View
+          style={[styles.cameraArea, { backgroundColor: theme.colors.surfaceVariant }]}
+          onLayout={handleCameraLayout}
+        >
+          <MediapipeCamera
+            style={StyleSheet.absoluteFillObject}
+            solution={detection}
+            activeCamera="front"
+          />
+          {isTracking && landmarks && frameDims && viewDims && (
+            <FastFaceOverlay
+              landmarks={landmarks}
+              viewWidth={viewDims.width}
+              viewHeight={viewDims.height}
+              frameWidth={frameDims.width}
+              frameHeight={frameDims.height}
+              asymmetry={asymmetry}
+              isFrontCamera
+            />
+          )}
+          <View style={styles.cameraOverlay} pointerEvents="none">
+            <Avatar.Icon
+              icon={info.icon}
+              size={96}
+              style={{ backgroundColor: 'rgba(255,255,255,0.85)' }}
+              color={theme.colors.onSurface}
+            />
+          </View>
+        </View>
+
+      </ScrollView>
       {isRunning ? (
         <View style={styles.timerArea}>
           <CountdownTimer
@@ -198,7 +200,7 @@ export function CalibrationScreen({ navigation }: Props) {
           icon="play"
           onPress={handleStart}
           style={{ margin: Spacing.lg }}
-          contentStyle={{ height: 52 }}
+          contentStyle={{ minHeight: 52 }}
         >
           Start
         </Button>
@@ -209,7 +211,8 @@ export function CalibrationScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.lg },
+  scroll: { flexGrow: 1 },
+  centered: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.lg },
   doneTitle: { marginTop: Spacing.md, textAlign: 'center' },
   doneSubtitle: { marginTop: Spacing.xs, textAlign: 'center' },
   header: { alignItems: 'center', padding: Spacing.lg },
@@ -217,6 +220,7 @@ const styles = StyleSheet.create({
   progress: { marginTop: Spacing.md, alignSelf: 'stretch', borderRadius: 4 },
   cameraArea: {
     flex: 1,
+    minHeight: 180,
     margin: Spacing.md,
     borderRadius: CornerRadius.lg,
     overflow: 'hidden',

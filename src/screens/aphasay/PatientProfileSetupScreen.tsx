@@ -28,8 +28,9 @@ export function PatientProfileSetupScreen({ navigation }: Props) {
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.colors.background }}
       contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
     >
-      <Text variant="headlineLarge">Patient Profile</Text>
+      <Text variant="headlineLarge" accessibilityRole="header">Patient profile</Text>
       <Text variant="bodyLarge">You can use a nickname. Talk may send this name to OpenAI to suggest words.</Text>
       <TextInput
         mode="outlined"
@@ -43,7 +44,7 @@ export function PatientProfileSetupScreen({ navigation }: Props) {
         icon="content-save"
         onPress={handleSave}
         disabled={!name.trim()}
-        contentStyle={{ height: 52 }}
+        contentStyle={{ minHeight: 52 }}
       >
         Save Profile
       </Button>

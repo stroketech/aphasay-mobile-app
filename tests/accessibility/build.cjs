@@ -14,7 +14,28 @@ require('esbuild').build({
       name: 'stub',
       setup(b) {
         b.onResolve({ filter: /^@react-navigation\/native$/ }, (args) =>
-          args.importer.endsWith('/PracticeEntry.tsx') ? { path: require.resolve('./fake.js') } : undefined);
+          /(?:PracticeEntry|DashboardScreen|SettingsScreen|TalkScreen|QuickPhrasesScreen)\.tsx$/.test(
+            args.importer,
+          )
+            ? { path: require.resolve('./fake.js') }
+            : undefined,
+        );
+        b.onResolve(
+          {
+            filter:
+              /^(?:expo-audio|expo-speech|expo-secure-store)$|(?:device\/(?:talkClip|audioRecording)|networking\/apiKeyManager|ai\/(?:elevenLabs|aiPipeline)|practice\/(?:listen\/ListenPractice|everyday\/EverydayPreview))$/,
+          },
+          () => ({ path: require.resolve('./fake.js') }),
+        );
+        b.onResolve(
+          {
+            filter:
+              /(?:^expo-linear-gradient$|^react-native-mediapipe$|components\/tracking$|hooks\/(?:fastcheck|selfi|useFaceTracking)|device\/(?:haptics|emergency|location)$)/,
+          },
+          () => ({
+            path: require.resolve('./fake.js'),
+          }),
+        );
         b.onResolve({ filter: /stores\/use|device\/permissions/ }, () => ({
           path: require.resolve('./fake.js'),
         }));

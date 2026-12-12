@@ -15,11 +15,13 @@ export function CaregiverDashboardScreen() {
       style={{ flex: 1, backgroundColor: theme.colors.background }}
       contentContainerStyle={styles.content}
     >
-      <Text variant="headlineLarge">Caregiver Dashboard</Text>
+      <Text variant="headlineLarge" accessibilityRole="header">Caregiver overview</Text>
 
       <Card mode="contained">
         <List.Subheader>Patient</List.Subheader>
         <List.Item
+          titleNumberOfLines={0}
+          descriptionNumberOfLines={0}
           title={profile?.name ?? 'No profile set up'}
           description={
             profile?.aphasiaType
@@ -33,7 +35,7 @@ export function CaregiverDashboardScreen() {
       <Card mode="contained">
         <List.Subheader>Activity</List.Subheader>
         <List.Item
-          title={`${sessions.length} total sessions`}
+          title={`${sessions.length} saved conversation${sessions.length === 1 ? '' : 's'}`}
           left={(props) => <List.Icon {...props} icon="history" />}
         />
       </Card>

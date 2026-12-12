@@ -66,7 +66,7 @@ export function FaceCheckScreen() {
         <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>
           Step 1 of 3
         </Text>
-        <Text variant="headlineMedium" style={{ color: theme.colors.primary }}>
+        <Text accessibilityRole="header" variant="headlineMedium" style={{ color: theme.colors.primary }}>
           Face Check
         </Text>
         <Text
@@ -140,7 +140,7 @@ export function FaceCheckScreen() {
           icon="play"
           onPress={start}
           style={{ marginTop: Spacing.lg }}
-          contentStyle={{ height: 52 }}
+          contentStyle={{ minHeight: 52 }}
         >
           Start Face Check
         </Button>
@@ -214,7 +214,7 @@ export function FaceCheckScreen() {
           </Card>
 
           {result.outcome === CheckOutcome.Inconclusive ? (
-            <Button mode="outlined" icon="refresh" onPress={reset} contentStyle={{ height: 52 }}>
+            <Button mode="outlined" icon="refresh" onPress={reset} contentStyle={{ minHeight: 52 }}>
               Try again
             </Button>
           ) : null}
@@ -223,7 +223,7 @@ export function FaceCheckScreen() {
             mode="contained"
             icon="arrow-right"
             onPress={handleContinue}
-            contentStyle={{ height: 52 }}
+            contentStyle={{ minHeight: 52 }}
           >
             Continue to Arm Check
           </Button>

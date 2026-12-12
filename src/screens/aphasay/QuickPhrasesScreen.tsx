@@ -269,7 +269,7 @@ export function CommunicationBoard({
   const playing = status === 'playing';
   const panel = (
     <View style={styles.panel}>
-      <Text style={styles.title}>{selected?.text ?? 'Choose a message'}</Text>
+      <Text accessibilityRole="header" style={styles.title}>{selected?.text ?? 'Choose a message'}</Text>
       {selected ? (
         <View style={styles.row}>
           <Button

@@ -34,7 +34,7 @@ export function EmergencyButton({
       buttonColor={theme.colors.error}
       textColor={theme.colors.onError}
       style={style}
-      contentStyle={{ height: 60 }}
+      contentStyle={{ minHeight: 60 }}
       labelStyle={{ fontSize: 18, fontWeight: '600' }}
     >
       {title}

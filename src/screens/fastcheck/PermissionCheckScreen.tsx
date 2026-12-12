@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
-import { Text, Avatar, List, Button, IconButton } from 'react-native-paper';
+import { Text, Avatar, Button } from 'react-native-paper';
 import { useAppTheme, Spacing } from '../../theme';
 import { useTriageStore } from '../../stores/useTriageStore';
 import {
@@ -13,7 +13,6 @@ import {
 
 interface PermissionRow {
   label: string;
-  icon: string;
   status: PermissionStatus;
   request: () => Promise<void>;
 }
@@ -52,8 +51,8 @@ export function PermissionCheckScreen() {
   };
 
   const rows: PermissionRow[] = [
-    { label: 'Camera', icon: 'camera', status: cameraStatus, request: handleRequestCamera },
-    { label: 'Microphone', icon: 'microphone', status: micStatus, request: handleRequestMic },
+    { label: 'Camera', status: cameraStatus, request: handleRequestCamera },
+    { label: 'Microphone', status: micStatus, request: handleRequestMic },
   ];
 
   const allGranted = cameraStatus === 'granted' && micStatus === 'granted';
@@ -70,33 +69,32 @@ export function PermissionCheckScreen() {
           style={{ backgroundColor: theme.colors.primaryContainer }}
           color={theme.colors.onPrimaryContainer}
         />
-        <Text variant="headlineSmall" style={styles.title}>
-          Permissions Needed
+        <Text accessibilityRole="header" variant="headlineSmall" style={styles.title}>
+          Camera and microphone
         </Text>
         <Text
           variant="bodyMedium"
           style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
         >
-          The FAST Check uses your front camera to watch your face and arms, and your microphone to listen as you read a phrase. You're testing yourself — no one else needs to help.
+          The camera checks face and arm movement. The speech check can send recorded audio to OpenAI to turn it into text.
         </Text>
       </View>
 
       <View style={styles.rows}>
         {rows.map((row) => (
-          <List.Item
-            key={row.label}
-            title={row.label}
-            left={(props) => <List.Icon {...props} icon={row.icon} />}
-            right={() =>
-              row.status === 'granted' ? (
-                <IconButton icon="check-circle" iconColor={theme.custom.success} />
-              ) : (
-                <Button mode="text" onPress={row.request}>
-                  Allow
-                </Button>
-              )
-            }
-          />
+          <View key={row.label} style={styles.permission}>
+            <Text variant="titleMedium" accessibilityRole="header">{row.label}</Text>
+            {row.status !== 'undetermined' && (
+              <Text variant="bodyLarge" accessibilityLiveRegion="polite">
+                {row.label} {row.status === 'granted' ? 'allowed' : 'not allowed'}
+              </Text>
+            )}
+            {row.status !== 'granted' && (
+              <Button mode="outlined" contentStyle={{ minHeight: 52 }} onPress={row.request}>
+                {row.label === 'Camera' ? 'Allow camera' : 'Allow microphone'}
+              </Button>
+            )}
+          </View>
         ))}
       </View>
 
@@ -105,16 +103,10 @@ export function PermissionCheckScreen() {
         icon={allGranted ? 'arrow-right' : 'alert'}
         onPress={() => setStep('face')}
         style={{ marginTop: Spacing.xl }}
-        contentStyle={{ height: 52 }}
+        contentStyle={{ minHeight: 52 }}
       >
-        {allGranted ? 'Continue' : 'Continue Anyway'}
+        {allGranted ? 'Continue' : 'Continue without access'}
       </Button>
-      <Text
-        variant="bodySmall"
-        style={[styles.helper, { color: theme.colors.onSurfaceVariant }]}
-      >
-        You can also upload photos if camera access is denied.
-      </Text>
     </ScrollView>
   );
 }
@@ -125,5 +117,5 @@ const styles = StyleSheet.create({
   title: { marginTop: Spacing.md },
   subtitle: { marginTop: Spacing.xs, textAlign: 'center' },
   rows: { marginTop: Spacing.xl, gap: Spacing.xs },
-  helper: { textAlign: 'center', marginTop: Spacing.sm },
+  permission: { gap: Spacing.sm, marginBottom: Spacing.md },
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, useWindowDimensions } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text, Avatar, Button, FAB } from 'react-native-paper';
@@ -30,6 +30,8 @@ const SHORTCUTS: ShortcutTile[] = [
 
 export function VoiceBridgeHomeScreen({ navigation }: Props) {
   const theme = useAppTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const singleColumn = width / fontScale < 320;
   const userRole = useAppStore((s) => s.currentUserRole);
   const fabBottom = useFabBottomOffset();
   const insets = useSafeAreaInsets();
@@ -100,6 +102,7 @@ export function VoiceBridgeHomeScreen({ navigation }: Props) {
         </LinearGradient>
 
         <Pressable
+          accessibilityRole="button"
           onPress={() => navigation.navigate('Talk')}
           style={({ pressed }) => [
             styles.heroAction,
@@ -123,7 +126,7 @@ export function VoiceBridgeHomeScreen({ navigation }: Props) {
                 variant="titleLarge"
                 style={{ color: theme.colors.onPrimary, fontWeight: '700' }}
               >
-                Start Speaking
+                Start Talk
               </Text>
               <Text
                 variant="bodySmall"
@@ -144,15 +147,17 @@ export function VoiceBridgeHomeScreen({ navigation }: Props) {
         <Text variant="titleMedium" style={[styles.sectionLabel, { fontWeight: '700' }]}>
           Shortcuts
         </Text>
-        <View style={styles.grid}>
+        <View style={[styles.grid, singleColumn && { flexDirection: 'column' }]}>
           {SHORTCUTS.map((tile) => {
             const tone = tonePalette(tile.tone);
             return (
               <Pressable
+                accessibilityRole="button"
                 key={tile.title}
                 onPress={() => navigation.navigate(tile.to as never)}
                 style={({ pressed }) => [
                   styles.tile,
+                  singleColumn && { flexBasis: 'auto' },
                   { backgroundColor: tone.bg },
                   { transform: [{ scale: pressed ? 0.97 : 1 }] },
                 ]}
@@ -186,7 +191,7 @@ export function VoiceBridgeHomeScreen({ navigation }: Props) {
               icon="account-supervisor"
               onPress={() => navigation.navigate('CaregiverDashboard')}
               style={{ borderRadius: 999 }}
-              contentStyle={{ height: 48 }}
+              contentStyle={{ minHeight: 48 }}
             >
               Caregiver Dashboard
             </Button>

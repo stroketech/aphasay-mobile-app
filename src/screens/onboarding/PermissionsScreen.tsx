@@ -44,11 +44,11 @@ export function PermissionsScreen({ navigation }: Props) {
         <Text variant="bodyLarge">
           The communication board uses your device voice, which may use the network. Other voice features can send text to OpenAI or ElevenLabs.
         </Text>
-        <Text variant="titleLarge">Location</Text>
+        <Text accessibilityRole="header" variant="titleLarge">Location</Text>
         <Text variant="bodyLarge">
           FAST may ask for your location for a call script. AphaSay does not send it through the phone call.
         </Text>
-        <Text variant="titleLarge">Camera</Text>
+        <Text accessibilityRole="header" variant="titleLarge">Camera</Text>
         <Text variant="bodyLarge">Selfie and FAST use the camera to follow movement. You can change access in device settings.</Text>
         {status === 'idle' || status === 'asking' ? (
           <Button mode="outlined" disabled={status === 'asking'} onPress={enableCamera} contentStyle={styles.action}>

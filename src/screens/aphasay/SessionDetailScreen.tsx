@@ -30,7 +30,8 @@ export function SessionDetailScreen({ route }: Props) {
     >
       <Card mode="elevated">
         <Card.Content>
-          <Text variant="headlineSmall">{session.reconstructedText}</Text>
+          <Text variant="headlineSmall" accessibilityRole="header">Suggested message</Text>
+          <Text selectable variant="bodyLarge">{session.reconstructedText || 'No suggested message'}</Text>
           <View style={{ marginTop: Spacing.md }}>
             <ConfidenceBadge tier={session.confidenceTier} confidence={session.confidence} />
           </View>
@@ -38,19 +39,20 @@ export function SessionDetailScreen({ route }: Props) {
       </Card>
 
       <Card mode="contained" style={{ marginTop: Spacing.md }}>
-        <List.Subheader>Original transcription</List.Subheader>
+        <List.Subheader>Words heard</List.Subheader>
         <Card.Content>
-          <Text variant="bodyLarge">{session.originalTranscription || 'N/A'}</Text>
+          <Text selectable variant="bodyLarge">{session.originalTranscription || 'No transcript'}</Text>
         </Card.Content>
       </Card>
 
       {session.alternatives.length > 0 && (
         <Card mode="contained" style={{ marginTop: Spacing.md }}>
-          <List.Subheader>Alternatives</List.Subheader>
+          <List.Subheader>Other suggestions</List.Subheader>
           {session.alternatives.flatMap((alt, i) => [
             <List.Item
               key={`item-${i}`}
               title={alt}
+              titleNumberOfLines={0}
               left={(props) => <List.Icon {...props} icon={`numeric-${i + 1}-circle-outline`} />}
             />,
             i < session.alternatives.length - 1 ? <Divider key={`div-${i}`} /> : null,
@@ -73,6 +75,7 @@ export function SessionDetailScreen({ route }: Props) {
         {session.errorTypes.length > 0 && (
           <List.Item
             title="Error types"
+            descriptionNumberOfLines={0}
             description={session.errorTypes.join(', ')}
             left={(props) => <List.Icon {...props} icon="alert-outline" />}
           />
@@ -80,6 +83,7 @@ export function SessionDetailScreen({ route }: Props) {
         {session.contextTags.length > 0 && (
           <List.Item
             title="Tags"
+            descriptionNumberOfLines={0}
             description={session.contextTags.join(', ')}
             left={(props) => <List.Icon {...props} icon="tag-outline" />}
           />

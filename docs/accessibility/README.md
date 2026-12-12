@@ -72,3 +72,25 @@ CHROME=/path/to/chromium python check.py
 ```
 
 Before merging, repeat both roles on iOS and Android at default and maximum text, in portrait and landscape, with screen readers and each hand. Deny each permission, go back, change role, finish with the keyboard visible and confirm there are no hidden actions or duplicated announcements. Validate normal and comfort palettes. Use synthetic fixtures throughout.
+
+## December 13 follow-up
+
+The table above records the starting audit. The current checkout has 31 files under `src/screens`. The former Quick Phrase Editor now opens inside the communication board. The follow-up checked both board states and the unregistered placeholder. The separate language practice runtime and its release gates stayed with the practice workstream.
+
+| Area | Changes and browser checks |
+| --- | --- |
+| Home, Speak, FAST home and Selfie home | Tiles reflow on narrow or enlarged layouts. Announce actionable cards as buttons. Use a single labeled camera setup action in Selfie. |
+| Talk and communication board | Remove the redundant voice-practice heading from Talk. Give the selected message a heading on the board. Open and cancel the inline editor, and confirm Save starts disabled. |
+| History, session detail, suggestions and activity | Show longer suggestions and identify the words heard. Use a neutral empty state for unavailable confidence. The existing suggestions route is read-only because its former row tap simply closed the screen. |
+| Caregiver overview and profile | Give names and notes room to wrap. Keep Save reachable with the keyboard open in the profile form. |
+| FAST disclaimer, access, practice, checks and result | Improve heading order, name permission actions, display status in words and make Exit check easier to reach. Show the call action before the result details. Only the script action requests location. Practice results omit the call action. Preserve detection outcomes and thresholds. |
+| Selfie calibration, exercise and summary | Let camera instructions and statistics scroll while keeping the exercise action below the scroll area. Replace the one-line prompt chip with wrapping text. Confirm that the native camera overlay and measurement remain aligned when the viewport changes. |
+| Settings, sign-in, voice clone and placeholder | Name both Settings switches, give each settings action one accessible target and let account text wrap. Add sign-in and voice-clone headings. Keep the placeholder generic and unregistered. |
+
+The FAST wording follows the [CDC stroke signs and symptoms guidance](https://www.cdc.gov/stroke/signs-symptoms/index.html). Clinical review is required for FAST results and the Selfie measurement label. The browser dialer, location, speech, recording, authentication and camera are simulated.
+
+[FAST access](fast-access-320.png) · [FAST result](fast-result-320.png) · [Conversation activity](conversation-activity-320.png) · [Exercise and Finish](exercise-finish-320.png) · [Settings](settings-display-320.png) · [Phrase editor](phrase-editor-320.png)
+
+After bundling, run `CHROME=/path/to/chromium python check_followup.py` from `tests/accessibility`. Run the full JavaScript suite from the repository root with `git ls-files -z '*test.cjs' '*test.mjs' | xargs -0 node --test`. Chromium checks cover default and narrow viewports plus a CSS enlarged-text check on the role screen. Device QA still needs maximum text and orientation, real microphone and camera access, VoiceOver, TalkBack and physical reach.
+
+PR #9 combined cleanly at `ad9b973`. Its six conversation-card tests and TypeScript passed in an integration checkout. PR #19 combined cleanly at `e2479eb`. TypeScript and all 18 focused identity and Talk tests passed in that checkout. Each test used the respective branch combined independently with this change.
