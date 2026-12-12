@@ -4,7 +4,7 @@
     "slug": "aphasay-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/adaptive-icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
@@ -13,6 +13,7 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
+      "icon": "./assets/adaptive-icon.png",
       "supportsTablet": true,
       "bundleIdentifier": "com.aphasay.mobile",
       "infoPlist": {
@@ -24,8 +25,10 @@
     },
     "android": {
       "package": "com.aphasay.mobile",
+      "icon": "./assets/adaptive-icon.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/adaptive-icon-monochrome.png",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
@@ -50,7 +53,9 @@
           "microphonePermissionText": "AphaSay needs microphone access to record speech."
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      "expo-asset",
+      "./plugins/withMediaPipeAssets"
     ]
   }
 }
