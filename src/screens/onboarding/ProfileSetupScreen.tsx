@@ -1,6 +1,7 @@
+import { SetupPage } from './SetupPage';
 import React, { useState } from 'react';
-import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import { Text, Avatar, TextInput, Button } from 'react-native-paper';
+import { View, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import { Text, Avatar, TextInput } from 'react-native-paper';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAppTheme, Spacing } from '../../theme';
 import { useAppStore } from '../../stores/useAppStore';
@@ -14,7 +15,6 @@ export function ProfileSetupScreen({ navigation }: Props) {
   const theme = useAppTheme();
   const role = useAppStore((s) => s.currentUserRole);
   const initializeProfile = useProfileStore((s) => s.initializeProfile);
-  const updateProfile = useProfileStore((s) => s.updateProfile);
   const addFamilyMember = useProfileStore((s) => s.addFamilyMember);
 
   const isCaregiver = role === UserRole.Caregiver;
@@ -23,7 +23,8 @@ export function ProfileSetupScreen({ navigation }: Props) {
   const [caregiverName, setCaregiverName] = useState('');
   const [relationship, setRelationship] = useState('');
 
-  const canContinue = patientName.trim().length > 0 &&
+  const canContinue =
+    patientName.trim().length > 0 &&
     (!isCaregiver || (caregiverName.trim().length > 0 && relationship.trim().length > 0));
 
   const handleContinue = () => {
@@ -39,9 +40,11 @@ export function ProfileSetupScreen({ navigation }: Props) {
       style={[styles.container, { backgroundColor: theme.colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        keyboardShouldPersistTaps="handled"
+      <SetupPage
+        label="Continue"
+        onPress={handleContinue}
+        disabled={!canContinue}
+        onBack={navigation.goBack}
       >
         <View style={styles.header}>
           <Avatar.Icon
@@ -50,7 +53,7 @@ export function ProfileSetupScreen({ navigation }: Props) {
             style={{ backgroundColor: theme.colors.primaryContainer }}
             color={theme.colors.onPrimaryContainer}
           />
-          <Text variant="headlineMedium" style={styles.title}>
+          <Text accessibilityRole="header" variant="headlineMedium" style={styles.title}>
             {isCaregiver ? 'About the patient' : 'About you'}
           </Text>
           <Text
@@ -58,8 +61,8 @@ export function ProfileSetupScreen({ navigation }: Props) {
             style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
           >
             {isCaregiver
-              ? 'Tell us a little about the person you\'re helping.'
-              : 'AphaSay uses your name to personalize prompts and reconstructions.'}
+              ? 'Enter both names and how you know each other.'
+              : 'Enter the name you want to use.'}
           </Text>
         </View>
 
@@ -85,7 +88,8 @@ export function ProfileSetupScreen({ navigation }: Props) {
               />
               <TextInput
                 mode="outlined"
-                label="Your relationship (e.g. daughter, spouse)"
+                label="Relationship"
+                placeholder="Daughter, spouse, friend"
                 value={relationship}
                 onChangeText={setRelationship}
                 autoCapitalize="words"
@@ -94,32 +98,15 @@ export function ProfileSetupScreen({ navigation }: Props) {
             </>
           )}
         </View>
-      </ScrollView>
-
-      <View style={styles.footer}>
-        <Button
-          mode="contained"
-          icon="arrow-right"
-          onPress={handleContinue}
-          disabled={!canContinue}
-          contentStyle={{ height: 52, flexDirection: 'row-reverse' }}
-        >
-          Continue
-        </Button>
-      </View>
+      </SetupPage>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scroll: { padding: Spacing.lg, paddingTop: Spacing.xxl },
   header: { alignItems: 'center' },
   title: { marginTop: Spacing.md },
   subtitle: { marginTop: Spacing.xs, textAlign: 'center', lineHeight: 24 },
   form: { marginTop: Spacing.xl, gap: Spacing.md },
-  footer: {
-    padding: Spacing.lg,
-    paddingBottom: Spacing.xxl,
-  },
 });

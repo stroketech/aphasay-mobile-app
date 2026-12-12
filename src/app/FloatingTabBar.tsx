@@ -9,21 +9,13 @@ import { useAppTheme } from '../theme';
 const BAR_HEIGHT = 64;
 // Tight clearance from the screen bottom — floating but anchored.
 const BAR_BOTTOM_MARGIN = 8;
-const TAB_WIDTH = 60;
 const INDICATOR_WIDTH = 44;
 const INDICATOR_HEIGHT = 28;
 
-/** Total vertical space the bar occupies above the safe-area inset. */
-export const FLOATING_TAB_BAR_HEIGHT = BAR_HEIGHT + BAR_BOTTOM_MARGIN;
-
-/**
- * Bottom offset for floating actions (FABs) on root tab screens so they
- * sit above the floating bar instead of overlapping it. Uses safe-area
- * insets so it works on devices with and without a home indicator.
- */
+// The tab bar participates in layout, including the bottom safe area.
+// Floating actions only need a gap above the scene boundary.
 export function useFabBottomOffset(extraGap: number = 12) {
-  const insets = useSafeAreaInsets();
-  return insets.bottom + FLOATING_TAB_BAR_HEIGHT + extraGap;
+  return extraGap;
 }
 
 /**
@@ -47,8 +39,7 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
   const focusedRoute = state.routes[state.index];
   const focusedScreen = getFocusedRouteNameFromRoute(focusedRoute);
   const expectedRoot = ROOT_SCREENS[focusedRoute.name];
-  const isAtRoot =
-    focusedScreen === undefined || focusedScreen === expectedRoot;
+  const isAtRoot = focusedScreen === undefined || focusedScreen === expectedRoot;
   if (!isAtRoot) return null;
 
   return (
@@ -56,7 +47,11 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
       pointerEvents="box-none"
       style={[
         styles.container,
-        { bottom: Math.max(insets.bottom, 0) + BAR_BOTTOM_MARGIN },
+        {
+          paddingBottom: insets.bottom + BAR_BOTTOM_MARGIN,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
       ]}
     >
       <View
@@ -93,22 +88,17 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
           const iconFg = focused
             ? theme.colors.onSecondaryContainer
             : theme.colors.onSurfaceVariant;
-          const labelFg = focused
-            ? theme.colors.onSurface
-            : theme.colors.onSurfaceVariant;
+          const labelFg = focused ? theme.colors.onSurface : theme.colors.onSurfaceVariant;
 
           return (
             <Pressable
               key={route.key}
               onPress={onPress}
               onLongPress={onLongPress}
-              accessibilityRole="button"
-              accessibilityState={focused ? { selected: true } : {}}
+              accessibilityRole="tab"
+              aria-selected={focused}
               accessibilityLabel={label}
-              style={({ pressed }) => [
-                styles.tab,
-                { opacity: pressed ? 0.85 : 1 },
-              ]}
+              style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.85 : 1 }]}
             >
               <View
                 style={[
@@ -120,11 +110,12 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
               </View>
               <Text
                 variant="labelSmall"
-                numberOfLines={1}
                 style={{
                   color: labelFg,
-                  fontSize: 10,
-                  lineHeight: 12,
+                  textAlign: 'center',
+                  maxWidth: '100%',
+                  fontSize: 12,
+                  lineHeight: 16,
                   fontWeight: focused ? '700' : '500',
                   marginTop: 2,
                 }}
@@ -141,15 +132,16 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
 
 const styles = StyleSheet.create({
   container: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
+    flexShrink: 0,
     alignItems: 'center',
   },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: BAR_HEIGHT,
+    minHeight: BAR_HEIGHT,
+    width: '100%',
+    maxWidth: 600,
+    paddingVertical: 4,
     borderRadius: BAR_HEIGHT / 2,
     paddingHorizontal: 6,
     borderWidth: StyleSheet.hairlineWidth,
@@ -166,8 +158,8 @@ const styles = StyleSheet.create({
     }),
   },
   tab: {
-    width: TAB_WIDTH,
-    height: BAR_HEIGHT - 8,
+    flex: 1,
+    minHeight: BAR_HEIGHT - 8,
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',

@@ -1,6 +1,7 @@
+import { SetupAction, SetupPage } from './SetupPage';
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
-import { Text, Avatar, List, Button, IconButton } from 'react-native-paper';
+import { View, StyleSheet } from 'react-native';
+import { Text } from 'react-native-paper';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAppTheme, Spacing } from '../../theme';
 import {
@@ -18,7 +19,6 @@ type Props = NativeStackScreenProps<OnboardingStackParamList, 'Permissions'>;
 
 interface PermissionItem {
   key: 'camera' | 'microphone' | 'location';
-  icon: string;
   label: string;
   description: string;
   status: PermissionStatus;
@@ -63,102 +63,61 @@ export function PermissionsScreen({ navigation }: Props) {
   const items: PermissionItem[] = [
     {
       key: 'camera',
-      icon: 'camera-outline',
       label: 'Camera',
-      description: 'Face tracking for FAST Check and Selfie exercises.',
+      description: 'Tracks movement in FAST and Selfie.',
       status: cam,
       request: handleCamera,
     },
     {
       key: 'microphone',
-      icon: 'microphone-outline',
       label: 'Microphone',
-      description: 'Record speech for AI-assisted communication.',
+      description: 'Speak and FAST can send recorded speech to OpenAI to turn it into text.',
       status: mic,
       request: handleMic,
     },
     {
       key: 'location',
-      icon: 'map-marker-outline',
       label: 'Location',
-      description: 'Optional. Shared with emergency services if you call for help.',
+      description: 'Can show your location in the emergency call script.',
       status: loc,
       request: handleLocation,
     },
   ];
 
-  const requiredGranted = cam === 'granted' && mic === 'granted';
-
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.header}>
-          <Avatar.Icon
-            icon="shield-lock-outline"
-            size={88}
-            style={{ backgroundColor: theme.colors.primaryContainer }}
-            color={theme.colors.onPrimaryContainer}
-          />
-          <Text variant="headlineMedium" style={styles.title}>
-            Permissions
+    <SetupPage
+      label="Continue"
+      onPress={() => navigation.navigate('ProfileSetup')}
+      onBack={navigation.goBack}
+    >
+      <Text accessibilityRole="header" variant="headlineMedium">
+        Device access
+      </Text>
+      <Text variant="bodyLarge" style={{ marginTop: Spacing.sm }}>
+        You can continue without allowing access. Change access later in your phone settings.
+      </Text>
+      {items.map((item) => (
+        <View key={item.key} style={[styles.group, { borderColor: theme.colors.outlineVariant }]}>
+          <Text variant="titleLarge" accessibilityRole="header">
+            {item.label}
           </Text>
-          <Text
-            variant="bodyLarge"
-            style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
-          >
-            All processing happens on your device. You can change these later in Settings.
+          <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>
+            {item.description}
           </Text>
+          {item.status !== 'undetermined' && (
+            <Text accessibilityLiveRegion="polite" variant="titleMedium">
+              {item.label} {item.status === 'granted' ? 'allowed' : 'not allowed'}
+            </Text>
+          )}
+          {item.status !== 'granted' && (
+            <SetupAction secondary label={'Allow ' + item.key} onPress={item.request} />
+          )}
         </View>
-
-        <View style={styles.list}>
-          {items.map((it) => (
-            <List.Item
-              key={it.key}
-              title={it.label}
-              description={it.description}
-              titleStyle={{ fontWeight: '600' }}
-              left={(props) => <List.Icon {...props} icon={it.icon} />}
-              right={() =>
-                it.status === 'granted' ? (
-                  <IconButton
-                    icon="check-circle"
-                    iconColor={theme.custom.success}
-                    size={24}
-                  />
-                ) : (
-                  <Button mode="text" onPress={it.request}>
-                    Allow
-                  </Button>
-                )
-              }
-            />
-          ))}
-        </View>
-      </ScrollView>
-
-      <View style={styles.footer}>
-        <Button
-          mode="contained"
-          icon="arrow-right"
-          onPress={() => navigation.navigate('ProfileSetup')}
-          contentStyle={{ height: 52, flexDirection: 'row-reverse' }}
-        >
-          {requiredGranted ? 'Continue' : 'Continue without'}
-        </Button>
-      </View>
-    </View>
+      ))}
+    </SetupPage>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  scroll: { padding: Spacing.lg, paddingTop: Spacing.xxl },
-  header: { alignItems: 'center' },
-  title: { marginTop: Spacing.md },
-  subtitle: { marginTop: Spacing.xs, textAlign: 'center', lineHeight: 24 },
-  list: { marginTop: Spacing.xl, gap: Spacing.xs },
-  footer: {
-    padding: Spacing.lg,
-    paddingBottom: Spacing.xxl,
-  },
+  group: { marginTop: Spacing.lg, paddingTop: Spacing.md, borderTopWidth: 1, gap: Spacing.sm },
 });
