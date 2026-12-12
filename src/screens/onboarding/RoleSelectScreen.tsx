@@ -22,7 +22,7 @@ const OPTIONS: RoleOption[] = [
     role: UserRole.Patient,
     icon: 'account-voice',
     title: 'Patient',
-    description: 'I have aphasia or trouble speaking. AphaSay will help me communicate.',
+    description: 'I want support with speaking.',
   },
   {
     role: UserRole.Caregiver,
@@ -63,6 +63,9 @@ export function RoleSelectScreen({ navigation }: Props) {
             return (
               <Pressable
                 key={opt.role}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: isSelected }}
+                accessibilityLabel={opt.title + '. ' + opt.description}
                 onPress={() => setSelected(opt.role)}
                 style={[
                   styles.card,
@@ -125,7 +128,7 @@ export function RoleSelectScreen({ navigation }: Props) {
           icon="arrow-right"
           onPress={handleContinue}
           disabled={!selected}
-          contentStyle={{ height: 52, flexDirection: 'row-reverse' }}
+          contentStyle={{ minHeight: 52, flexDirection: 'row-reverse' }}
         >
           Continue
         </Button>

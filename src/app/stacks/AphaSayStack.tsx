@@ -24,6 +24,13 @@ export function AphaSayStack() {
         options={{ title: 'Speak', headerShown: false }}
       />
       <Stack.Screen name="Talk" component={TalkScreen} options={{ title: 'Talk' }} />
+      {__DEV__ && (
+        <Stack.Screen
+          name="LanguagePractice"
+          getComponent={() => require('../../practice/LanguagePracticeScreen').LanguagePracticeScreen}
+          options={{ title: 'Language practice' }}
+        />
+      )}
       <Stack.Screen name="MultiOption" component={MultiOptionScreen} options={{ title: 'Choose' }} />
       <Stack.Screen name="QuickPhrases" component={QuickPhrasesScreen} options={{ title: 'Phrases' }} />
       <Stack.Screen name="QuickPhraseEditor" component={QuickPhraseEditorScreen} options={{ title: 'Edit Phrase' }} />
@@ -32,6 +39,10 @@ export function AphaSayStack() {
       <Stack.Screen name="ProgressDashboard" component={ProgressDashboardScreen} options={{ title: 'Progress' }} />
       <Stack.Screen name="CaregiverDashboard" component={CaregiverDashboardScreen} options={{ title: 'Dashboard' }} />
       <Stack.Screen name="PatientProfileSetup" component={PatientProfileSetupScreen} options={{ title: 'Profile' }} />
+      {__DEV__ && (
+        <Stack.Screen name="PronunciationReview" options={{ title: "Practice" }}
+          getComponent={() => require("../../practice/pronunciation/PracticeReview").PracticeReview} />
+      )}
     </Stack.Navigator>
   );
 }

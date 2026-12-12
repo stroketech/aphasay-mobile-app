@@ -7,7 +7,7 @@ import { DisclaimerScreen } from '../screens/fastcheck/DisclaimerScreen';
 import { useAppStore } from '../stores/useAppStore';
 
 import { PracticeScreen } from '../practice/PracticeScreen';
-import { practiceEnabled } from '../practice/runtime';
+import { practiceEnabled } from '../practice/homeRuntime';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -25,7 +25,7 @@ export function RootNavigator() {
         <Stack.Screen name="MainTabs" component={MainTabNavigator} />
       )}
       {hasAcknowledgedDisclaimer && practiceEnabled() && (
-        <Stack.Screen name="LanguagePractice" component={PracticeScreen}
+        <Stack.Screen name="PracticeHomeSession" component={PracticeScreen}
           options={{ headerShown: true, title: '', headerBackTitle: 'Back' }} />
       )}
     </Stack.Navigator>

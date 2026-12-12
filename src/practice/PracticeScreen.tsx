@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useProfileStore } from '../stores/useProfileStore';
 import { useAppStore } from '../stores/useAppStore';
 import { generateUUID } from '../utils/formatters';
-import { getPracticeRuntime, type PracticeRuntime } from './runtime';
+import { getPracticeRuntime, type PracticeRuntime } from './homeRuntime';
 import { history, record, type Item, type Row } from './model';
 import { PracticeHome } from './PracticeHome';
 
