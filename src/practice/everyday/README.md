@@ -1,26 +1,33 @@
-# Everyday language practice • en-US review copy
+# Everyday language practice
 
-Open Dashboard → Language practice preview in a development build. The Dashboard entry and component both require __DEV__. Assets can still be packaged by Metro. Do not promote this draft to a production route.
+Open Dashboard → Language practice preview in a development build. The entry and modal require `__DEV__`. Metro may still package the assets. Keep production access disabled.
 
-Each of the six packs has three fictional short tasks. Text is always visible. Listen plays the message and question together. Stop and Listen start a new playback from the beginning. Choices are untimed. A semantic clue comes first, then a written example. Retry and cue use are distinct in memory. Skip clears both. Exit discards everything. No accounts, microphones, patient records, scores, analytics or remote synthesis are needed by this component.
+## Practice flow
 
-## Integration boundary
+Each topic has three fictional tasks. The text stays visible. Listen plays the message and question. Slower audio applies to the next playback at 0.8× and resets on exit. Stop interrupts playback. Listen again starts at the beginning. Audio is optional. A meaning clue comes first, then a written example. Hear the example is available only after a reveal or a match. The transcript remains available on audio failure.
 
-This is a review surface for [#6](https://github.com/stroketech/aphasay-mobile-app/issues/6). The base commit 28f29e0 has no shared language player in its Speak stack. Replace the preview with the shared player under [#2](https://github.com/stroketech/aphasay-mobile-app/issues/2) when its contract lands. Keep FAST rehearsal, conversation history and practice suggestions separate.
+Tap a response to try it. Only Next, Finish or Skip can move to another item. At the end, repeat the whole topic or practice just the skipped items in their original order. This starts a new round. Leaving the topic discards its attempts. This component never requests a microphone, persists responses, shares progress, calls remote synthesis or uses clinical scores.
 
-For HealStroke AP-011 and [Practice Studio #56](https://github.com/stroketech/healstroke-growth-engine/issues/56), preserve exercise_id, locale, source_version and the review record together. Treat response.type single_choice as reading with optional audio. The stimulus and prompt are the transcript. The pack icon is decorative and the goal is its text equivalent. The audio_asset_id names the prompt clip, never an answer model. Do not infer independent auditory success, difficulty, treatment recommendations or export permission. Do not import these pending records into an approved catalog. No shared schema, app session or video pipeline changes here.
+## Runtime and privacy
 
-## Review before release
+The preview uses the shared reading reducer from [#15](https://github.com/stroketech/aphasay-mobile-app/pull/15) and the pending-only adapter from [#17](https://github.com/stroketech/aphasay-mobile-app/pull/17). A retry, clue, example reveal or pre-answer audio request counts as support. Failed audio also makes the reading attempt supported. Asking to hear a model after an independent match leaves the original match intact. Playback never selects an option. Skip stays separate. Do not infer hearing, treatment needs or auditory comprehension from these reading tasks.
 
-The single review record covers this entire locale and version. A change to wording, choices, icons, audio or cues requires a new version and fresh review. Record reviewer references and dates in controlled review records. Leave identifiable feedback outside Git.
+For HealStroke AP-011 and [Practice Studio #56](https://github.com/stroketech/healstroke-growth-engine/issues/56), keep exercise_id, locale, source_version and review status together. The stimulus plus prompt is the prompt audio transcript. model_cue is the example audio transcript. Example IDs are based on the first 12 hex digits of the UTF-8 transcript SHA-256. Two tasks use “At ten”. Their item IDs and outcomes remain distinct. The icon is decorative. Keep this pack out of approved catalogs, saved sessions, video exports and the production home until reviewed.
 
-- [ ] SLP checks all prompts, modeled responses, plausible alternatives, ambiguity and cue progression, including doctor dialogue.
-- [ ] People with aphasia review wording, icon meaning, pacing, legibility, effort, skip and exit. Review each locale separately.
-- [ ] Check all 18 clips against the transcript for pronunciation and intelligibility. Draft synthesis used FFmpeg Flite slt, tempo 0.90, 22.05 kHz mono MP3 at 48 kbps. Confirm audio rights before distribution or replace with reviewed recordings. Update both SHA-256 fields on reauthoring. The transcript hash covers UTF-8 stimulus, one space, then prompt.
-- [ ] On iOS and Android test airplane mode, device mute, interruptions, rapid play/stop, exit, topic changes, TalkBack and VoiceOver focus and live announcements, largest system text, comfort mode and no audio. Verify release builds hide the preview.
+## Clinical and native review
 
-Run `node --test src/practice/everyday/practice.test.mjs` with Node 24. Screenshots in the review folder are Chromium React Native Web captures with browser audio, theme, safe area and font adapters. Native verification remains open.
+Use the [item worksheet](review/worksheet.md) for SLP, community and audio review. It lists all 18 items and links both clips per item. Any change to content, visuals, audio or cues needs a new version and fresh review. Keep identifiable reviewer and participant information out of the repository. Recreate the worksheet from the repository root with Node 24.
 
-### Parallel drafts
+```sh
+node src/practice/everyday/review.mjs > src/practice/everyday/review/worksheet.md
+node --test src/practice/everyday/practice.test.mjs
+```
 
-Use `readingDraft(catalog.packs.flatMap(p => p.items), catalog.locale, catalog.source_version)` from reading.ts for the reading subset in #15. Tested against 8eb95dd. Keep audio and example cues keyed by item ID in the source catalog. The adapter alone does not add those controls to #15. Its output is always pending and nonpublishable. The home in #11 and the player in #15 both introduce src/practice/runtime.ts with different responsibilities. Reconcile those exports before binding the approved pack to the home. Keep getPracticeRuntime disabled for draft data.
+- [ ] Confirm wording, alternatives, recorded speech, slower playback and icon comprehension with an SLP and people with aphasia.
+- [ ] Verify distribution rights or substitute approved recordings. Draft clips use FFmpeg Flite slt, 0.90 tempo, mono 22.05 kHz MP3 at 48 kbps.
+- [ ] Test iOS and Android in airplane mode. Check rapid prompt-to-example switches, interruption, screen lock, silent mode, background, Back and exit.
+- [ ] Check VoiceOver and TalkBack focus and announcements, maximum text size, comfort colors and one-handed use. Confirm no practice access in production.
+
+[Example](review/example.png) · [Matched](review/matched.png) · [Large text](review/large.png) · [Skipped items](review/skipped.png)
+
+These are offline Chromium captures of the preview using React Native Web, browser audio, safe area, theme and font adapters. They do not establish native accessibility or clinical readiness.
