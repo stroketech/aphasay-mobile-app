@@ -1,3 +1,4 @@
+import { privateStore } from './privateStore';
 import { create } from 'zustand';
 import { ReconstructionResult, ConfidenceTier } from '../types/models';
 
@@ -21,7 +22,7 @@ interface TalkState {
   reset: () => void;
 }
 
-export const useTalkStore = create<TalkState>()((set) => ({
+export const useTalkStore = privateStore<TalkState>(() => create<TalkState>()((set) => ({
   viewState: 'idle',
   waveformLevels: [],
   originalTranscription: '',
@@ -58,4 +59,4 @@ export const useTalkStore = create<TalkState>()((set) => ({
       errorMessage: null,
       recordingDuration: 0,
     }),
-}));
+})));

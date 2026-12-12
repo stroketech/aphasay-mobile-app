@@ -15,7 +15,8 @@ import {
 import { useAppTheme, Spacing } from '../../theme';
 import { useAppStore } from '../../stores/useAppStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
-import { useAuthStore } from '../../stores/useAuthStore';
+import { identityEnabled } from '../../config/supabase';
+import { captureOwner, useAuthStore } from '../../stores/useAuthStore';
 import { useProfileStore } from '../../stores/useProfileStore';
 import { useSessionStore } from '../../stores/useSessionStore';
 import {
@@ -43,7 +44,7 @@ export function SettingsScreen() {
   const setEmergencyContactStore = useSettingsStore((s) => s.setEmergencyContact);
   const clearEmergencyContact = useSettingsStore((s) => s.clearEmergencyContact);
 
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const isAuthenticated = useAuthStore((s) => !!s.currentUser);
   const currentUser = useAuthStore((s) => s.currentUser);
   const signOut = useAuthStore((s) => s.signOut);
 
@@ -124,6 +125,7 @@ export function SettingsScreen() {
   };
 
   const handleClearKeys = () => {
+    const current = captureOwner();
     Alert.alert(
       'Clear API keys?',
       'AphaSay will fall back to on-device speech for synthesis. You can set them again any time.',
@@ -133,6 +135,7 @@ export function SettingsScreen() {
           text: 'Clear',
           style: 'destructive',
           onPress: async () => {
+            if (!current()) return;
             await clearKeys();
             setHasOpenAI(false);
             setHasElevenLabs(false);
@@ -180,14 +183,14 @@ export function SettingsScreen() {
   };
 
   const handleSignOut = () => {
-    Alert.alert('Sign out?', 'You will need to sign in again to sync data.', [
+    const current = captureOwner();
+    Alert.alert('Sign out?', 'Return to the shared guest space. Your account history stays on this device.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Sign out',
         style: 'destructive',
         onPress: async () => {
-          await signOut();
-          showSnack('Signed out.');
+          if (current()) signOut();
         },
       },
     ]);
@@ -369,15 +372,15 @@ export function SettingsScreen() {
               right={<IconButton icon="chevron-right" size={20} />}
               onPress={handleSignOut}
             />
-          ) : (
+          ) : identityEnabled ? (
             <Row
               icon="login"
               title="Sign in"
-              description="Sync your data across devices"
+              description="Use your HealStroke account on this device"
               right={<IconButton icon="chevron-right" size={20} />}
-              onPress={() => showSnack('Sign-in flow not wired in this view.')}
+              onPress={() => navigation.navigate('Identity')}
             />
-          )}
+          ) : null}
         </View>
 
         {/* Voice & speech */}

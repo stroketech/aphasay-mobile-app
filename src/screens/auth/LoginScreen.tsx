@@ -1,3 +1,4 @@
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import React, { useState } from 'react';
 import { View, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { Text, TextInput, Button, Avatar, HelperText } from 'react-native-paper';
@@ -9,15 +10,13 @@ export function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [secure, setSecure] = useState(true);
-  const [isSignUp, setIsSignUp] = useState(false);
-  const { signIn, signUp, isLoading, error } = useAuthStore();
+  const navigation = useNavigation();
+  const { signIn, cancel, isLoading, error } = useAuthStore();
+  useFocusEffect(React.useCallback(() => cancel, [cancel]));
 
-  const handleSubmit = async () => {
-    if (isSignUp) {
-      await signUp(email, password);
-    } else {
-      await signIn(email, password);
-    }
+  const handleSubmit = () => {
+    void signIn(email, password);
+    setPassword('');
   };
 
   return (
@@ -29,7 +28,7 @@ export function LoginScreen() {
         <View style={styles.header}>
           <Avatar.Icon
             icon="message-text"
-            size={96}
+            size={64}
             style={{ backgroundColor: theme.colors.primaryContainer }}
             color={theme.colors.onPrimaryContainer}
           />
@@ -40,7 +39,13 @@ export function LoginScreen() {
             variant="bodyLarge"
             style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
           >
-            {isSignUp ? 'Create your account' : 'Sign in to your account'}
+            Sign in with HealStroke
+          </Text>
+          <Text variant="bodyMedium" style={styles.notice}>
+            Sign-in keeps your conversations, recordings and practice separate from HealStroke. Guest history stays visible to anyone using guest mode.
+          </Text>
+          <Text variant="bodyMedium" style={styles.notice}>
+            Your session ends after up to one hour, on restart or if verification fails. Voice features may use separate services.
           </Text>
         </View>
 
@@ -48,6 +53,9 @@ export function LoginScreen() {
           <TextInput
             mode="outlined"
             label="Email"
+            editable={!isLoading}
+            autoComplete="email"
+            maxLength={254}
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
@@ -58,12 +66,17 @@ export function LoginScreen() {
           <TextInput
             mode="outlined"
             label="Password"
+            editable={!isLoading}
+            autoComplete="current-password"
+            autoCapitalize="none"
+            autoCorrect={false}
             value={password}
             onChangeText={setPassword}
             secureTextEntry={secure}
             left={<TextInput.Icon icon="lock-outline" />}
             right={
               <TextInput.Icon
+                accessibilityLabel={secure ? 'Show password' : 'Hide password'}
                 icon={secure ? 'eye-off-outline' : 'eye-outline'}
                 onPress={() => setSecure((s) => !s)}
               />
@@ -71,25 +84,25 @@ export function LoginScreen() {
           />
 
           {!!error && (
-            <HelperText type="error" visible>
+            <HelperText type="error" accessibilityRole="alert" visible>
               {error}
             </HelperText>
           )}
 
           <Button
             mode="contained"
-            icon={isSignUp ? 'account-plus' : 'login'}
+            icon="login"
             onPress={handleSubmit}
             loading={isLoading}
-            disabled={!email || !password}
+            disabled={isLoading || !email.trim() || !password}
             style={{ marginTop: Spacing.md }}
-            contentStyle={{ height: 52 }}
+            contentStyle={{ minHeight: 52 }}
           >
-            {isSignUp ? 'Create Account' : 'Sign In'}
+            Sign in
           </Button>
 
-          <Button mode="text" onPress={() => setIsSignUp(!isSignUp)} style={{ marginTop: Spacing.sm }}>
-            {isSignUp ? 'Already have an account? Sign In' : "Don't have an account? Sign Up"}
+          <Button mode="text" onPress={() => { cancel(); navigation.goBack(); }} contentStyle={{ minHeight: 48 }}>
+            Continue as guest
           </Button>
         </View>
       </ScrollView>
@@ -108,6 +121,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.xl,
   },
   title: { marginTop: Spacing.md },
+  notice: { marginTop: Spacing.md, lineHeight: 21 },
   subtitle: { marginTop: Spacing.xs },
   form: {
     width: '100%',

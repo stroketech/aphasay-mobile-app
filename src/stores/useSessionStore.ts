@@ -1,3 +1,4 @@
+import { privateStore } from './privateStore';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { zustandMMKVStorage } from '../utils/mmkvStorage';
@@ -14,7 +15,7 @@ interface SessionState {
   getRecentSessions: (days?: number) => ConversationSession[];
 }
 
-export const useSessionStore = create<SessionState>()(
+export const useSessionStore = privateStore<SessionState>((namespace) => create<SessionState>()(
   persist(
     (set, get) => ({
       sessions: [],
@@ -45,8 +46,8 @@ export const useSessionStore = create<SessionState>()(
       },
     }),
     {
-      name: 'session-store',
+      name: namespace + 'session-store',
       storage: createJSONStorage(() => zustandMMKVStorage),
     },
   ),
-);
+));

@@ -1,3 +1,4 @@
+import { privateStore } from './privateStore';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { zustandMMKVStorage } from '../utils/mmkvStorage';
@@ -53,7 +54,7 @@ const DEFAULT_LAYERS: TrackingLayers = {
   measurements: true,
 };
 
-export const useSelfiStore = create<SelfiState>()(
+export const useSelfiStore = privateStore<SelfiState>((namespace) => create<SelfiState>()(
   persist(
     (set, get) => ({
       calibrationData: null,
@@ -137,7 +138,7 @@ export const useSelfiStore = create<SelfiState>()(
       },
     }),
     {
-      name: 'selfi-store',
+      name: namespace + 'selfi-store',
       storage: createJSONStorage(() => zustandMMKVStorage),
       partialize: (state) => ({
         calibrationData: state.calibrationData,
@@ -147,4 +148,4 @@ export const useSelfiStore = create<SelfiState>()(
       }),
     },
   ),
-);
+));

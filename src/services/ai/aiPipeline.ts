@@ -1,3 +1,4 @@
+import { captureOwner } from '../../stores/useAuthStore';
 import { transcribeAudio } from './openaiTranscription';
 import { reconstructSpeech } from './openaiReconstruction';
 import { synthesizeSpeech } from './openaiTTS';
@@ -21,9 +22,11 @@ export async function processUtterance(
   familyMembers: FamilyMember[],
   recentSessions: ConversationSession[],
 ): Promise<PipelineResult> {
+  const current = captureOwner();
   // Step 1: Transcribe
   const transcription = await transcribeAudio(audioUri);
 
+  if (!current()) throw new Error('Account changed');
   // Step 2: Build context
   const context = buildContext(profile, familyMembers, recentSessions);
 
@@ -59,26 +62,29 @@ export async function speakText(
   clonedVoiceId?: string,
   ttsVoice: string = 'nova',
 ): Promise<void> {
+  const current = captureOwner();
   // Priority 1: ElevenLabs cloned voice
   if (clonedVoiceId) {
     try {
       const audioData = await synthesizeWithClonedVoice(text, clonedVoiceId);
-      await playFromArrayBuffer(audioData);
+      if (current()) await playFromArrayBuffer(audioData);
       return;
     } catch {
       // Fall through to OpenAI TTS
     }
   }
 
+  if (!current()) return;
   // Priority 2: OpenAI TTS
   try {
     const audioData = await synthesizeSpeech(text, ttsVoice as any);
-    await playFromArrayBuffer(audioData);
+    if (current()) await playFromArrayBuffer(audioData);
     return;
   } catch {
     // Fall through to on-device TTS
   }
 
+  if (!current()) return;
   // Priority 3: On-device TTS (expo-speech)
   return new Promise<void>((resolve, reject) => {
     Speech.speak(text, {

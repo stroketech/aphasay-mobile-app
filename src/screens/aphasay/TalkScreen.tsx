@@ -1,3 +1,4 @@
+import { captureOwner } from '../../stores/useAuthStore';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, Pressable, Animated, Easing } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -41,6 +42,7 @@ const SHAPE_MEDIUM = 20;
 export function TalkScreen({}: Props) {
   const theme = useAppTheme();
 
+  const talk = useTalkStore.useApi();
   const viewState = useTalkStore((s) => s.viewState);
   const waveformLevels = useTalkStore((s) => s.waveformLevels);
   const reconstruction = useTalkStore((s) => s.reconstruction);
@@ -114,7 +116,7 @@ export function TalkScreen({}: Props) {
     isStoppingRef.current = true;
     stopTimer();
 
-    const store = useTalkStore.getState();
+    const store = talk.getState();
     if (store.viewState !== 'recording') {
       isStoppingRef.current = false;
       return;
@@ -163,21 +165,23 @@ export function TalkScreen({}: Props) {
     } catch (err: any) {
       const msg =
         err?.message ?? 'Could not process your speech. Check your API keys in Settings.';
-      useTalkStore.getState().setError(msg);
+      talk.getState().setError(msg);
       notificationError();
     } finally {
       isStoppingRef.current = false;
     }
-  }, [profile, familyMembers, sessions, addSession]);
+  }, [profile, familyMembers, sessions, addSession, talk]);
 
   const handleStart = useCallback(async () => {
+    const currentOwner = captureOwner();
     const perm = await requestRecordingPermissionsAsync();
+    if (!currentOwner()) return;
     if (!perm.granted) {
       setSnackbar('Microphone permission is required to record.');
       return;
     }
 
-    const store = useTalkStore.getState();
+    const store = talk.getState();
     store.reset();
     store.setViewState('recording');
     setElapsedMs(0);
@@ -192,22 +196,22 @@ export function TalkScreen({}: Props) {
     try {
       await startRecording(
         (level) => {
-          const current = useTalkStore.getState().waveformLevels;
+          const current = talk.getState().waveformLevels;
           const next = [...current.slice(-59), level];
-          useTalkStore.getState().updateWaveform(next);
+          talk.getState().updateWaveform(next);
         },
         () => {
           // Silence-detected auto-stop
-          handleStop();
+          if (currentOwner()) handleStop();
         },
       );
     } catch (err: any) {
       stopTimer();
       const msg = err?.message ?? 'Could not start recording.';
-      useTalkStore.getState().setError(msg);
+      talk.getState().setError(msg);
       notificationError();
     }
-  }, [handleStop]);
+  }, [handleStop, talk]);
 
   const handleSpeak = useCallback(
     async (text: string) => {
@@ -231,7 +235,7 @@ export function TalkScreen({}: Props) {
   const handleReset = () => {
     stopPlayback().catch(() => {});
     setElapsedMs(0);
-    useTalkStore.getState().reset();
+    talk.getState().reset();
   };
 
   // ─── Render states ─────────────────────────────────────────
