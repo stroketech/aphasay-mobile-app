@@ -6,7 +6,6 @@ import { VoiceBridgeHomeScreen } from '../../screens/aphasay/VoiceBridgeHomeScre
 import { TalkScreen } from '../../screens/aphasay/TalkScreen';
 import { MultiOptionScreen } from '../../screens/aphasay/MultiOptionScreen';
 import { QuickPhrasesScreen } from '../../screens/aphasay/QuickPhrasesScreen';
-import { QuickPhraseEditorScreen } from '../../screens/aphasay/QuickPhraseEditorScreen';
 import { SessionHistoryScreen } from '../../screens/aphasay/SessionHistoryScreen';
 import { SessionDetailScreen } from '../../screens/aphasay/SessionDetailScreen';
 import { ProgressDashboardScreen } from '../../screens/aphasay/ProgressDashboardScreen';
@@ -25,8 +24,7 @@ export function AphaSayStack() {
       />
       <Stack.Screen name="Talk" component={TalkScreen} options={{ title: 'Talk' }} />
       <Stack.Screen name="MultiOption" component={MultiOptionScreen} options={{ title: 'Choose' }} />
-      <Stack.Screen name="QuickPhrases" component={QuickPhrasesScreen} options={{ title: 'Phrases' }} />
-      <Stack.Screen name="QuickPhraseEditor" component={QuickPhraseEditorScreen} options={{ title: 'Edit Phrase' }} />
+      <Stack.Screen name="QuickPhrases" component={QuickPhrasesScreen} options={{ title: 'Communication board' }} />
       <Stack.Screen name="SessionHistory" component={SessionHistoryScreen} options={{ title: 'History' }} />
       <Stack.Screen name="SessionDetail" component={SessionDetailScreen} options={{ title: 'Session' }} />
       <Stack.Screen name="ProgressDashboard" component={ProgressDashboardScreen} options={{ title: 'Progress' }} />

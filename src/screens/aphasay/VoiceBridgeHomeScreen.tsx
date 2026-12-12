@@ -23,7 +23,7 @@ interface ShortcutTile {
 }
 
 const SHORTCUTS: ShortcutTile[] = [
-  { title: 'Quick Phrases', icon: 'clipboard-text-outline', to: 'QuickPhrases', tone: 'secondary' },
+  { title: 'Communication board', icon: 'clipboard-text-outline', to: 'QuickPhrases', tone: 'secondary' },
   { title: 'History', icon: 'history', to: 'SessionHistory', tone: 'tertiary' },
   { title: 'Progress', icon: 'chart-line-variant', to: 'ProgressDashboard', tone: 'success' },
 ];
