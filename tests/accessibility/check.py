@@ -23,7 +23,11 @@ with sync_playwright() as pw:
     assert p.get_by_text('Allow microphone',exact=True).count()==0
     assert p.get_by_text('Camera allowed.',exact=True).is_visible()
     assert p.get_by_text('Allow location',exact=True).count()==0
-    assert 'OpenAI' in p.locator('body').inner_text()
+    assert p.get_by_role('heading', name='Talk recordings').is_visible()
+    assert p.get_by_role('heading', name='FAST speech check').is_visible()
+    assert p.get_by_text('You can listen to your Talk recording', exact=False).is_visible()
+    assert 'transcript to suggest wording' in p.locator('body').inner_text()
+    assert p.get_by_text('FAST can send a recording to OpenAI', exact=False).is_visible()
     snap('access')
     click('Continue')
     snap('profile')

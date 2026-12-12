@@ -32,10 +32,15 @@ export function PermissionsScreen({ navigation }: Props) {
       <View style={styles.content}>
         <Text accessibilityRole="header" variant="headlineMedium">Your privacy</Text>
         <Text variant="bodyLarge">You can finish setup without giving any permissions.</Text>
-        <Text variant="titleLarge">Speech and text</Text>
+        <Text accessibilityRole="header" variant="titleLarge">Talk recordings</Text>
         <Text variant="bodyLarge">
-          Talk lets you listen first. Only Send once shares the clip with OpenAI for text and wording suggestions. FAST can send speech to OpenAI for transcription.
+          You can listen to your Talk recording on this device. If you choose Send once to OpenAI, OpenAI receives the recording and uses its transcript to suggest wording.
         </Text>
+        <Text accessibilityRole="header" variant="titleLarge">FAST speech check</Text>
+        <Text variant="bodyLarge">
+          FAST can send a recording to OpenAI to turn speech into text.
+        </Text>
+        <Text accessibilityRole="header" variant="titleLarge">Reading aloud</Text>
         <Text variant="bodyLarge">
           The communication board uses your device voice, which may use the network. Other voice features can send text to OpenAI or ElevenLabs.
         </Text>
