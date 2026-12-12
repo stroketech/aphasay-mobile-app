@@ -40,7 +40,6 @@ export type FastCheckStackParamList = {
 // ── AphaSay/Speak Stack ──
 export type AphaSayStackParamList = {
   VoiceBridgeHome: undefined;
-  PronunciationReview: undefined;
   Talk: undefined;
   MultiOption: { alternatives: string[]; original: string };
   QuickPhrases: undefined;
@@ -50,6 +49,7 @@ export type AphaSayStackParamList = {
   ProgressDashboard: undefined;
   CaregiverDashboard: undefined;
   PatientProfileSetup: undefined;
+  PronunciationReview: undefined;
 };
 
 // ── Selfi Mode Stack (NEW) ──

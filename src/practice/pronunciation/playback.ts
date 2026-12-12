@@ -102,3 +102,13 @@ export function createPlayback(
   }
   return { play, stop, dispose: () => reset() };
 }
+
+// AP-011 pair/group tile IDs (e.g. "l0") are only unique within an activity.
+// Keep the answer ID separate from this playback-only identity.
+export function tileWord(activityId: string, tile: { id: string; label: string },
+  locale: string, revision: string): Word {
+  const id = activityId.trim() && tile.id.trim()
+    ? encodeURIComponent(activityId) + '/' + encodeURIComponent(tile.id)
+    : '';
+  return { id, text: tile.label, locale, revision };
+}

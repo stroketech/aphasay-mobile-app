@@ -12,6 +12,8 @@ Screenshots from a 390 × 844 Chromium harness rendering the TSX with DOM stand-
 
 Keep the shared pack schema unchanged. In the matching renderer pass stable localized item IDs, exact text, BCP 47 locale and pack revision into WordChoices. Map reviewed stimulus asset IDs to static Metro modules in a local catalog. Use a new deckKey for each pack, revision and locale. Keep catalog arrays stable during selection. Only onSelect can change the answer. Never mount the review deck in Listen & Match (#5), AAC, triage or emergency flows. Never send practice audio or selection to another app.
 
+For the concurrent runtime branch `codex/aphasay-runtime-2` in `Practice.tsx`, use one playback controller across both columns. Replace the word-only `play(t.label)` handler with `playback.play(tileWord(activityId, t, locale, revision))` using the authored activity ID. Preserve the existing used, disabled and tap logic. Local IDs such as l0 repeat across activities. Stop any existing prompt before playing a tile, and stop the controller before returning to prompt audio. This branch does not modify the unmerged renderer.
+
 An approved clip wins. A host may inject a verified offline, locale-specific voice with cancellable playback. No native voice is approved here. Expo Speech discovery alone does not establish offline operation for every engine. No system default, remote fallback or generated speech files. Keep the voice list empty until a device adapter can guarantee local synthesis and exact voice selection. Missing audio leaves Select usable. Only the most recently completed player remains in memory for replay.
 
 ## Evidence and release gates

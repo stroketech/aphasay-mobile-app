@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlayback, resolveAudio } from '../../src/practice/pronunciation/playback.ts';
+import { createPlayback, resolveAudio, tileWord } from '../../src/practice/pronunciation/playback.ts';
 
 const sun = { id: 'sky.sun', revision: '1', text: 'Sun', locale: 'en-US' };
 const moon = { ...sun, id: 'sky.moon', text: 'Moon' };
@@ -141,4 +141,14 @@ test('approved offline adapter receives only authored word and is stopped on exi
   f.dispose(); finish(true);
   assert.equal(stopped, 1);
   assert.equal(f.events.length, 2);
+});
+
+test('matching tiles with recycled local IDs cannot share another activity’s clip', () => {
+  const tile = { id: 'l0', label: 'Hot' };
+  const a = tileWord('match-0cd98673c05e2bbe', tile, 'en-US', '1');
+  const b = tileWord('another-pair', tile, 'en-US', '1');
+  const catalog = [{ ...a, asset: 42, review: 'approved' }];
+  assert.equal(resolveAudio(a, catalog, []), catalog[0]);
+  assert.equal(resolveAudio(b, catalog, []), undefined);
+  assert.equal(resolveAudio(tileWord('', tile, 'en-US', '1'), catalog, [voice]), undefined);
 });
