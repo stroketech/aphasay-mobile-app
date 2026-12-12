@@ -11,7 +11,9 @@ CRITICAL: Do NOT clean up, correct, or normalize their speech. Preserve exactly 
 - Semantic paraphasias (word substitutions)
 The raw transcription will be used by a separate reconstruction system. Accuracy of the RAW speech is essential.`;
 
-export async function transcribeAudio(audioUri: string): Promise<string> {
+const TRANSCRIPTION_PROMPT = 'Transcribe the words as spoken, including repetitions and incomplete sentences. Do not interpret or assess the speaker.';
+
+export async function transcribeAudio(audioUri: string, options?: { purpose: 'talk'; signal: AbortSignal }): Promise<string> {
   const apiKey = await getOpenAIKey();
   if (!apiKey) throw new Error('OpenAI API key not found');
 
@@ -23,21 +25,19 @@ export async function transcribeAudio(audioUri: string): Promise<string> {
     name: 'recording.m4a',
   } as any);
   formData.append('model', AIConstants.transcriptionModel);
-  formData.append('prompt', APHASIA_SYSTEM_PROMPT);
+  formData.append('prompt', options?.purpose === 'talk' ? TRANSCRIPTION_PROMPT : APHASIA_SYSTEM_PROMPT);
 
   const response = await fetch(`${AIConstants.openAIBaseURL}/audio/transcriptions`, {
     method: 'POST',
+    signal: options?.signal,
     headers: {
       Authorization: `Bearer ${apiKey}`,
     },
     body: formData,
   });
 
-  if (!response.ok) {
-    const error = await response.text().catch(() => '');
-    throw new Error(`Transcription failed: ${response.status} ${error}`);
-  }
+  if (!response.ok) throw new Error('Transcription failed');
 
   const data = await response.json();
-  return data.text || '';
+  return typeof data.text === 'string' ? data.text.trim() : '';
 }

@@ -20,9 +20,9 @@ with sync_playwright() as pw:
     snap('role')
     click('Continue')
     click('Allow camera')
-    click('Allow microphone')
-    assert p.get_by_text('Camera allowed',exact=True).is_visible()
-    assert p.get_by_text('Microphone not allowed',exact=True).is_visible()
+    assert p.get_by_text('Allow microphone',exact=True).count()==0
+    assert p.get_by_text('Camera allowed.',exact=True).is_visible()
+    assert p.get_by_text('Allow location',exact=True).count()==0
     assert 'OpenAI' in p.locator('body').inner_text()
     snap('access')
     click('Continue')
@@ -58,6 +58,8 @@ with sync_playwright() as pw:
             click('Continue')
             click('Continue')
             assert p.locator('input,textarea').count()==1
+            click('Skip profile')
+            assert p.get_by_text('Setup complete',exact=True).is_visible()
         print('PASS',route)
     assert not errors,errors
     b.close()

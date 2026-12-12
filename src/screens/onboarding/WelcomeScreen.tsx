@@ -9,11 +9,11 @@ import { SetupPage } from './SetupPage';
 type Props = NativeStackScreenProps<OnboardingStackParamList, 'Welcome'>;
 
 const features = [
-  { icon: 'message-text', title: 'Speak', body: 'Choose a phrase to hear it aloud.' },
+  { icon: 'message-text', title: 'Speak', body: 'Choose a card. Tap Speak to hear it aloud.' },
   {
     icon: 'heart-pulse',
-    title: 'FAST stroke check',
-    body: 'Check your face, arms and speech. This does not replace calling 911.',
+    title: 'In an emergency',
+    body: 'Call your local emergency number right away if you suspect a stroke. Do not wait for an app check.',
   },
   { icon: 'face-recognition', title: 'Selfie', body: 'Use the camera to practice face movements.' },
 ];

@@ -13,3 +13,5 @@ export const getCameraStatus = async () => 'undetermined',
   requestCamera = async () => true,
   requestMicrophone = async () => false,
   requestLocation = requestCamera;
+
+export const useNavigation = () => ({ navigate: () => {} });

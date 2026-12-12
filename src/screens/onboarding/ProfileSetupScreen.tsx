@@ -1,7 +1,7 @@
 import { SetupPage } from './SetupPage';
 import React, { useState } from 'react';
 import { View, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
-import { Text, Avatar, TextInput } from 'react-native-paper';
+import { Text, Avatar, TextInput, Button } from 'react-native-paper';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAppTheme, Spacing } from '../../theme';
 import { useAppStore } from '../../stores/useAppStore';
@@ -61,8 +61,8 @@ export function ProfileSetupScreen({ navigation }: Props) {
             style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
           >
             {isCaregiver
-              ? 'Enter both names and how you know each other.'
-              : 'Enter the name you want to use.'}
+              ? 'Use nicknames and say how you know each other, or skip this step.'
+              : 'Use a nickname or skip this step.'}
           </Text>
         </View>
 
@@ -98,6 +98,9 @@ export function ProfileSetupScreen({ navigation }: Props) {
             </>
           )}
         </View>
+        <Button mode="text" contentStyle={{ minHeight: 52 }} onPress={() => navigation.navigate('Complete')}>
+          Skip profile
+        </Button>
       </SetupPage>
     </KeyboardAvoidingView>
   );

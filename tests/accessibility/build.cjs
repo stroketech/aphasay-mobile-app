@@ -13,6 +13,8 @@ require('esbuild').build({
     {
       name: 'stub',
       setup(b) {
+        b.onResolve({ filter: /^@react-navigation\/native$/ }, (args) =>
+          args.importer.endsWith('/PracticeEntry.tsx') ? { path: require.resolve('./fake.js') } : undefined);
         b.onResolve({ filter: /stores\/use|device\/permissions/ }, () => ({
           path: require.resolve('./fake.js'),
         }));

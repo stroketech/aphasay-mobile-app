@@ -1,3 +1,4 @@
+import { PracticeEntry } from '../../practice/PracticeEntry';
 import { SetupPage } from './SetupPage';
 import React, { useState } from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
@@ -51,6 +52,7 @@ export function RoleSelectScreen({ navigation }: Props) {
       onBack={navigation.goBack}
     >
       <View>
+        <PracticeEntry guest />
         <Text accessibilityRole="header" variant="headlineMedium" style={styles.title}>
           Who is this for?
         </Text>

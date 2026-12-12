@@ -52,7 +52,7 @@ Coverage includes all 32 Screen files under src/screens, the unregistered placeh
 
 **Changed** FlatHeader now shows Back alongside the chevron, lets titles wrap and stacks at large scale. FloatingTabBar reserves its own space and safe area. Root FAB offsets account for this. Home replaces Dashboard in visible navigation only. Confirm nested screens still hide the bar, landscape safe areas, both hands, and large Settings labels on native devices.
 
-PR #11 adds a guest PracticeEntry and scroll container to RoleSelect. When combining, retain its guest entry inside SetupPage before the role question and use a single scroll container. Test guest access without choosing a role. Leave the activity contracts, matching, scoring and session data to #2 and the linked HealStroke coordination issue. No shared-runtime edits here.
+The integrated setup keeps #11's guest entry inside SetupPage. The entry remains hidden until the reviewed runtime is bound. Setup asks only for optional camera access. The microphone and location prompts remain deferred. Both names and relationship fields can be skipped. The seven browser scenarios passed on the integrated source, along with 90 Node tests and TypeScript. The original inventory above describes the pre-integration screens.
 
 ## Verification
 
@@ -60,11 +60,10 @@ Browser captures use React Native Web, Paper and synthetic stores, permissions a
 
 [Welcome](welcome.png) · [Role selection](role.png) · [Access](access.png) · [Profile](profile.png) · [Session summary](summary.png)
 
-For reproduction, use a disposable checkout. The manifest requests Vision Camera 5 while the lock resolves 4.7.3. In that copy only, align the manifest to 4.7.3 for validation. This does not establish camera compatibility with v5. Use Node 24, Python Playwright and a local Chromium executable. The harness aliases native dependencies only in the test bundle.
+Use a disposable checkout with Node 24, Python Playwright and a local Chromium executable. The manifest and lockfile now agree on Vision Camera 4.7.3. The harness aliases native dependencies only in the test bundle.
 
 ```sh
-npm pkg set dependencies.react-native-vision-camera=4.7.3
-npm ci --legacy-peer-deps --ignore-scripts
+npm ci --ignore-scripts
 npm install --no-save --legacy-peer-deps --ignore-scripts react-dom@19.1.0 react-native-web@0.21.4 esbuild@0.25.12
 node_modules/.bin/tsc --noEmit
 cd tests/accessibility
