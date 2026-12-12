@@ -1,30 +1,33 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AppState,
+  AccessibilityInfo,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import * as Speech from 'expo-speech';
+import { offlinePlayer } from './offline';
+import { Picture } from './Picture';
 import {
   advance,
   begin,
   complete,
-  playbackGate,
+  type Session,
   type Action,
   type Tile,
 } from './runtime';
 import { deck } from './deck';
 
-function Button({
+export function Button({
   label,
   press,
   primary = false,
   disabled = false,
   selected = false,
   spoken = label,
+  picture,
 }: {
   label: string;
   press: () => void;
@@ -32,6 +35,7 @@ function Button({
   disabled?: boolean;
   selected?: boolean;
   spoken?: string;
+  picture?: string;
 }) {
   return (
     <Pressable
@@ -47,6 +51,11 @@ function Button({
         pressed && { opacity: 0.7 },
       ]}
     >
+      {picture && (
+        <View style={{ alignSelf: 'center' }}>
+          <Picture id={picture} />
+        </View>
+      )}
       <Text
         style={[
           styles.label,
@@ -61,22 +70,94 @@ function Button({
 const label = (tiles: Tile[], id: string) =>
   tiles.find((t) => t.id === id)!.label;
 
-export function Practice({ focused }: { focused: boolean }) {
-  const [state, set] = useState(begin);
+export function Practice({
+  focused,
+  initial,
+  persist,
+}: {
+  focused: boolean;
+  initial?: Session;
+  persist?: (session: Session | null) => Promise<void>;
+}) {
+  const [state, set] = useState(initial ?? begin);
+  const [status, setStatus] = useState('');
+  const [retry, setRetry] = useState(0);
+  const persistence = useRef(persist);
+  const [player] = useState(offlinePlayer);
+  const finished = state.attempts.length === deck.items.length;
+  const empty =
+    !state.attempts.length &&
+    JSON.stringify(state.round) === JSON.stringify(begin().round);
+  useEffect(() => {
+    const write = persistence.current;
+    if (!write) return;
+    let live = true;
+    const clear = finished || empty;
+    setStatus(clear ? 'Clearing…' : 'Saving…');
+    write(clear ? null : state).then(
+      () => {
+        if (live)
+          setStatus(clear ? 'No saved session' : 'Saved on this device');
+      },
+      () => {
+        if (live) setStatus('Save change failed. An older save may remain.');
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [state, finished, empty, retry]);
+  const notice = (
+    <>
+      <Text accessibilityLiveRegion="polite" style={styles.eyebrow}>
+        {persist ? status : 'This session is not saved.'}
+      </Text>
+      {status.includes('failed') && (
+        <Button
+          label="Retry save change"
+          press={() => setRetry((n) => n + 1)}
+        />
+      )}
+    </>
+  );
   const [busy, setBusy] = useState(false);
-  const gate = useRef(playbackGate()).current;
-  const playing = useRef(false);
+
   const index = state.attempts.length,
     item = deck.items[index],
     s = state.round;
   const scroll = useRef<ScrollView>(null);
+  const [reader, setReader] = useState<boolean | null>(null);
+  useEffect(() => {
+    let current = true;
+    const sub = AccessibilityInfo.addEventListener(
+      'screenReaderChanged',
+      (enabled) => {
+        current = false;
+        setReader(enabled);
+      },
+    );
+    AccessibilityInfo.isScreenReaderEnabled()
+      .then((enabled) => {
+        if (current) setReader(enabled);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+      sub.remove();
+    };
+  }, []);
+  useEffect(() => {
+    if (
+      reader !== false &&
+      item &&
+      ['picture', 'action', 'describe'].includes(item.response.kind) &&
+      reader !== null
+    )
+      set((old) => advance(deck, old, { type: 'assisted' }));
+  }, [reader, index]);
   const send = (action: Action) => set((old) => advance(deck, old, action));
   function stop() {
-    gate.cancel();
-    if (playing.current) {
-      playing.current = false;
-      void Speech.stop().catch(() => {});
-    }
+    player.stop();
     setBusy(false);
   }
   useEffect(() => {
@@ -92,40 +173,14 @@ export function Practice({ focused }: { focused: boolean }) {
   useEffect(() => {
     scroll.current?.scrollTo({ y: 0, animated: false });
   }, [index]);
-  async function play(text: string, event?: 'answerDone' | 'stimulusDone') {
+  function play(text: string, event?: 'answerDone' | 'stimulusDone') {
     if (!focused) return;
-    const replacing = playing.current;
-    playing.current = true;
     setBusy(true);
-    const finish = (type?: 'answerDone' | 'stimulusDone' | 'failed') => {
-      playing.current = false;
+    player.play(text, (ok) => {
       setBusy(false);
-      if (type) send({ type });
-    };
-    const callbacks = gate.begin(
-      () => finish(event),
-      () => finish('failed'),
-    );
-    try {
-      if (replacing) await Speech.stop();
-      const voices = await Speech.getAvailableVoicesAsync();
-      const voice = voices.find(
-        (v) =>
-          v.language.replace('_', '-').toLowerCase() ===
-          deck.locale.toLowerCase(),
-      );
-      if (!callbacks.active()) return;
-      if (!voice) return callbacks.onError();
-      Speech.speak(text, {
-        language: deck.locale,
-        voice: voice.identifier,
-        onDone: callbacks.onDone,
-        onStopped: callbacks.onStopped,
-        onError: callbacks.onError,
-      });
-    } catch {
-      callbacks.onError();
-    }
+      if (!ok) send({ type: 'failed' });
+      else if (event) send({ type: event });
+    });
   }
   const reset = () => {
     stop();
@@ -143,17 +198,19 @@ export function Practice({ focused }: { focused: boolean }) {
           activities visited ·{' '}
           {state.attempts.filter((a) => a.result === 'skipped').length} skipped
         </Text>
-        <Text style={styles.body}>This session stays in memory only.</Text>
+        {notice}
         <Button label="Clear and restart" primary press={reset} />
       </ScrollView>
     );
   const r = item.response;
   const finish = (rating?: 'tried' | 'not-yet' | 'skip') => {
     stop();
+    if (reader !== false && ['picture', 'action', 'describe'].includes(r.kind))
+      send({ type: 'assisted' });
     send({ type: 'finish', itemId: item.id, rating });
   };
   const tap = (id: string) => send({ type: 'tap', id });
-  const self = r.kind === 'name' || r.kind === 'repeat';
+  const self = 'answer' in r;
   const done = complete(r, s);
   function content() {
     switch (r.kind) {
@@ -211,6 +268,11 @@ export function Practice({ focused }: { focused: boolean }) {
         );
       }
       case 'listen':
+      case 'picture':
+      case 'functional':
+      case 'association':
+      case 'completion':
+      case 'yesno':
       case 'read': {
         const target = label(r.options, r.target);
         return (
@@ -223,10 +285,16 @@ export function Practice({ focused }: { focused: boolean }) {
               />
             )}
             {s.reveal && <Text style={styles.body}>Answer • {target}</Text>}
-            {r.options.map((t) => (
+            {r.options.map((t, i) => (
               <Button
                 key={t.id}
-                label={t.label}
+                label={r.kind === 'picture' ? 'Picture ' + (i + 1) : t.label}
+                picture={r.kind === 'picture' ? t.id : undefined}
+                spoken={
+                  r.kind === 'picture'
+                    ? 'Picture ' + (i + 1) + ', ' + t.label
+                    : t.label
+                }
                 disabled={
                   done || (r.kind === 'listen' && !s.heard && !s.reveal)
                 }
@@ -237,6 +305,31 @@ export function Practice({ focused }: { focused: boolean }) {
           </>
         );
       }
+      case 'features': {
+        const step = r.steps[s.done.length];
+        return (
+          <>
+            {r.steps.map((f, i) =>
+              s.reveal || i < s.done.length ? (
+                <Text key={i} style={styles.body}>
+                  {f.prompt} {label(f.options, f.target)}
+                </Text>
+              ) : null,
+            )}
+            {step && (
+              <>
+                <Text accessibilityLiveRegion="polite" style={styles.body}>
+                  {step.prompt}
+                </Text>
+                {step.options.map((t) => (
+                  <Button key={t.id} label={t.label} press={() => tap(t.id)} />
+                ))}
+              </>
+            )}
+          </>
+        );
+      }
+      case 'directions':
       case 'sequence':
       case 'spell': {
         const words = (ids: string[]) =>
@@ -245,6 +338,13 @@ export function Practice({ focused }: { focused: boolean }) {
             .join(r.kind === 'spell' ? '' : ' ');
         return (
           <>
+            {r.kind === 'directions' && (
+              <Button
+                primary
+                label={s.heard ? 'Replay directions' : 'Listen to directions'}
+                press={() => play(r.instruction, 'stimulusDone')}
+              />
+            )}
             <Text style={styles.body}>
               {words(s.done) || 'Choose the first tile'}
             </Text>
@@ -252,7 +352,11 @@ export function Practice({ focused }: { focused: boolean }) {
               <Button
                 key={t.id}
                 label={t.label}
-                disabled={s.done.includes(t.id)}
+                disabled={
+                  s.done.includes(t.id) ||
+                  done ||
+                  (r.kind === 'directions' && !s.heard && !s.reveal)
+                }
                 press={() => tap(t.id)}
               />
             ))}
@@ -262,10 +366,27 @@ export function Practice({ focused }: { focused: boolean }) {
           </>
         );
       }
+      case 'conversation':
+      case 'category':
+      case 'repair':
+      case 'script':
+      case 'action':
+      case 'describe':
+      case 'aloud':
       case 'repeat':
       case 'name':
         return (
           <>
+            {(r.kind === 'action' || r.kind === 'describe') && (
+              <View
+                accessible
+                accessibilityRole="image"
+                accessibilityLabel="Picture of a tilted container with water flowing into a cup"
+                style={{ alignSelf: 'center' }}
+              >
+                <Picture id="pour" />
+              </View>
+            )}
             {r.kind === 'name' && (
               <View
                 accessible
@@ -277,13 +398,18 @@ export function Practice({ focused }: { focused: boolean }) {
                 <View style={styles.cup} />
               </View>
             )}
-            {(r.kind === 'repeat' || s.reveal) && (
+            {(r.kind === 'repeat' || r.kind === 'aloud' || s.reveal) && (
               <Text style={styles.heading}>{r.answer}</Text>
             )}
             <Button
               label="Hear it"
               press={() =>
-                play(r.answer, r.kind === 'name' ? 'answerDone' : undefined)
+                play(
+                  r.answer,
+                  r.kind === 'repeat' || r.kind === 'aloud'
+                    ? undefined
+                    : 'answerDone',
+                )
               }
             />
             {r.kind === 'name' && s.hintShown && (
@@ -316,8 +442,11 @@ export function Practice({ focused }: { focused: boolean }) {
       </Text>
       {s.hintShown && !s.reveal && <Text style={styles.body}>{item.hint}</Text>}
       {!done && <Button label="Hint" press={() => send({ type: 'hint' })} />}
-      {!done && !s.reveal && r.kind !== 'repeat' && (
-        <Button label="Show answer" press={() => send({ type: 'reveal' })} />
+      {!done && !s.reveal && r.kind !== 'repeat' && r.kind !== 'aloud' && (
+        <Button
+          label={self && r.kind !== 'name' ? 'Show example' : 'Show answer'}
+          press={() => send({ type: 'reveal' })}
+        />
       )}
       {(s.done.length > 0 || !!s.selected) && (
         <Button label="Undo" press={() => send({ type: 'undo' })} />
@@ -351,6 +480,7 @@ export function Practice({ focused }: { focused: boolean }) {
           press={() => finish()}
         />
       )}
+      {notice}
       <Button label="Skip" press={() => finish('skip')} />
       <Button label="Clear and restart" press={reset} />
     </ScrollView>

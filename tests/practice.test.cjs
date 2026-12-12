@@ -8,6 +8,8 @@ process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 require('node:child_process').execFileSync(process.execPath, [
   require.resolve('typescript/bin/tsc'),
   'src/practice/deck.ts',
+  'src/practice/interop.ts',
+  'src/practice/checkpoint.ts',
   '--outDir',
   dir,
   '--strict',
@@ -41,7 +43,7 @@ const tried = { type: 'finish', rating: 'tried' };
 test('draft only, unique identities and no video timing', () => {
   assert.equal(deck.publishable, false);
   assert.equal(deck.review, 'pending');
-  assert.equal(new Set(deck.items.map((i) => i.id)).size, 8);
+  assert.equal(new Set(deck.items.map((i) => i.id)).size, 22);
   assert.ok(!JSON.stringify(deck).includes('responseSeconds'));
 });
 test('reject ambiguous, broken and mislabelled drafts', () => {
@@ -171,4 +173,186 @@ test('retry does not invent a delivered cue', () => {
   const a = run('read', tap('six'), tap('nine'), 'finish').attempts[0];
   assert.equal(a.usedCue, false);
   assert.equal(a.result, 'supported');
+});
+const { restore, encode, checkpointQueue } = require(dir + '/checkpoint');
+const { spokenReport, speechSupport } = require(dir + '/interop');
+const vectors = require('../docs/practice/compatibility.json');
+test('HealStroke vocabulary does not turn taps, unsupported values or unscored work into speech', () => {
+  for (const [trial, expected] of vectors.speech)
+    assert.equal(speechSupport(trial), expected);
+  for (const [kind, events, rating, result, spoken] of vectors.practice) {
+    const a = run(kind, ...events, { type: 'finish', rating }).attempts[0];
+    assert.equal(a.result, result);
+    assert.equal(spokenReport(a), spoken);
+  }
+});
+test('round trip every activity and partial step, keeping selection, cue use and retries', () => {
+  let state = begin();
+  const next = (action) => {
+    state = advance(deck, state, action);
+    const raw = encode(deck, state, 'version');
+    assert.ok(raw.length < 1900);
+    assert.ok(!raw.includes('key') && !raw.includes('pear'));
+    const restored = restore(deck, 'version', raw);
+    assert.equal(encode(deck, restored, 'version'), raw);
+    state = restored;
+  };
+  for (const item of deck.items) {
+    const r = item.response;
+    if (r.kind === 'listen' || r.kind === 'directions')
+      next({ type: 'stimulusDone' });
+    if ('options' in r) next(tap(r.target));
+    if ('links' in r)
+      for (const link of r.links) {
+        next(tap(link.from));
+        next(tap(link.to));
+      }
+    if ('steps' in r) for (const step of r.steps) next(tap(step.target));
+    if ('order' in r) for (const id of r.order) next(tap(id));
+    if ('answer' in r) next({ type: 'hint' });
+    else assert.ok(complete(r, state.round), item.id);
+    state = advance(deck, state, {
+      type: 'finish',
+      itemId: item.id,
+      rating: 'tried',
+    });
+    assert.equal(
+      state.attempts.at(-1).result,
+      'answer' in r ? 'supported' : 'independent',
+    );
+  }
+  assert.equal(state.attempts.length, 22);
+  assert.throws(() => restore(deck, 'version', encode(deck, state, 'version')));
+});
+test('checkpoint excludes UI text and rejects stale, malformed and impossible state', () => {
+  const s = run('pairs', tap('l0'), tap('r1'));
+  s.round.message = 'private phrase';
+  const raw = encode(deck, s, 'v');
+  assert.ok(!raw.includes('private'));
+  assert.equal(restore(deck, 'v', raw).round.supported, true);
+  assert.throws(() => restore(deck, 'v2', raw));
+  for (const bad of [
+    '{',
+    raw.replace('[],0', '[],99'),
+    raw + ' ',
+    JSON.stringify([1, 'v', [], [false, false, false, true, false, [], '']]),
+  ])
+    assert.throws(() => restore(deck, 'v', bad));
+});
+test('offline writes serialize across remounts, deletion and storage failure', async () => {
+  const memory = new Map();
+  const q = checkpointQueue({
+    read: async (k) => memory.get(k) ?? null,
+    write: async (k, v) => {
+      await new Promise((r) => setTimeout(r, 5));
+      if (v === 'fail') throw Error('locked');
+      memory.set(k, v);
+    },
+    clear: async (k) => memory.delete(k),
+  });
+  await Promise.all([
+    q.save('one', 'old'),
+    q.save('one', 'new'),
+    q.save('two', 'other'),
+  ]);
+  assert.equal(await q.read('one'), 'new');
+  await assert.rejects(q.save('one', 'fail'));
+  await Promise.all([q.save('one', 'retry'), q.save('one', null)]);
+  assert.equal(await q.read('one'), null);
+  assert.equal(await q.read('two'), 'other');
+});
+test('spoken directions need completed audio or a supported reveal, undo keeps cue evidence', () => {
+  assert.deepEqual(run('directions', 'failed', tap('key')).round.done, []);
+  assert.equal(
+    run(
+      'directions',
+      'reveal',
+      tap('key'),
+      tap('book'),
+      'undo',
+      tap('book'),
+      'finish',
+    ).attempts[0].result,
+    'supported',
+  );
+  assert.equal(
+    run(
+      'features',
+      tap('paper'),
+      tap('metal'),
+      tap('lock'),
+      tap('pocket'),
+      'finish',
+    ).attempts[0].result,
+    'supported',
+  );
+});
+
+test('every audible prompt resolves to a local pending clip without device speech or network', () => {
+  const fs = require('node:fs');
+  const src = fs.readFileSync('src/practice/offline.ts', 'utf8');
+  assert.doesNotMatch(src, /https?:|fetch\(|expo-speech/);
+  const emitted = require('typescript').transpileModule(src, {
+    compilerOptions: { module: 1, target: 8 },
+  }).outputText;
+  let catalog;
+  const exports = {};
+  const mock = (path) => {
+    if (path.endsWith('.mp3')) {
+      const bytes = fs.readFileSync('src/practice/' + path);
+      assert.ok(bytes.length > 1000);
+      return bytes.length;
+    }
+    if (path === './listen/clips') return { clips: { cup: [11], shoe: [12] } };
+    if (path === './pronunciation/playback')
+      return {
+        createPlayback: (_a, _b, _c, c) => {
+          catalog = c;
+          return {};
+        },
+      };
+    if (path === './pronunciation/native') return {};
+    throw Error(path);
+  };
+  new Function('require', 'exports', '__DEV__', emitted)(mock, exports, true);
+  exports.offlinePlayer();
+  const labels = new Set();
+  for (const { response: r } of deck.items) {
+    if ('answer' in r) labels.add(r.answer);
+    if ('instruction' in r) labels.add(r.instruction);
+    if ('left' in r)
+      for (const t of [...r.left, ...r.right]) labels.add(t.label);
+    if (r.kind === 'listen')
+      labels.add(r.options.find((t) => t.id === r.target).label);
+  }
+  for (const text of labels)
+    assert.equal(
+      catalog.clips.filter(
+        (c) =>
+          c.text === text &&
+          c.locale === deck.locale &&
+          c.asset > 0 &&
+          c.review === 'pending',
+      ).length,
+      1,
+      text,
+    );
+  assert.equal(catalog.clips.length, labels.size);
+});
+test('review manifest links each phrase to the same local asset as Metro', () => {
+  const fs = require('node:fs');
+  const manifest = require('../src/practice/audio/manifest.json');
+  const source = fs.readFileSync('src/practice/offline.ts', 'utf8');
+  const lines = source
+    .split('\n')
+    .filter((l) => l.includes('require(') || l.includes('clips.'));
+  assert.equal(lines.length, Object.keys(manifest).length);
+  for (const [text, file] of Object.entries(manifest)) {
+    const expression = file.endsWith('.wav')
+      ? 'clips.' + text.toLowerCase() + '[0]'
+      : "require('./" + file + "')";
+    const line = lines.find((l) => l.includes(expression));
+    assert.equal(line?.trim().split(':')[0].replaceAll("'", ''), text);
+    assert.ok(fs.statSync('src/practice/' + file).size > 1000);
+  }
 });
