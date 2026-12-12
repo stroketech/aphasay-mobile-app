@@ -1,730 +1,363 @@
 import { captureOwner } from '../../stores/useAuthStore';
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { View, StyleSheet, ScrollView, Pressable, Animated, Easing } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { LinearGradient } from 'expo-linear-gradient';
-import { requestRecordingPermissionsAsync } from 'expo-audio';
-import {
-  Text,
-  Avatar,
-  ActivityIndicator,
-  IconButton,
-  Snackbar,
-} from 'react-native-paper';
-import { useAppTheme, Spacing } from '../../theme';
-import { Waveform } from '../../components/feedback/Waveform';
-import { ConfidenceBadge } from '../../components/feedback/ConfidenceBadge';
-import { useTalkStore } from '../../stores/useTalkStore';
-import { useProfileStore } from '../../stores/useProfileStore';
+import React, { useCallback, useRef, useState } from 'react';
+import { AccessibilityInfo, AppState, Pressable, ScrollView, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio';
+import * as Speech from 'expo-speech';
+import { useAppTheme } from '../../theme';
+import { TalkClip } from '../../services/device/talkClip';
+import { processUtterance, type PipelineResult } from '../../services/ai/aiPipeline';
 import { useSessionStore } from '../../stores/useSessionStore';
-import {
-  startRecording,
-  stopRecording,
-  isRecording,
-} from '../../services/device/audioRecording';
-import { stop as stopPlayback } from '../../services/device/audioPlayback';
-import { processUtterance, speakText } from '../../services/ai/aiPipeline';
-import {
-  impactLight,
-  impactMedium,
-  notificationSuccess,
-  notificationError,
-} from '../../services/device/haptics';
-import { generateUUID, formatDuration } from '../../utils/formatters';
-import { AphaSayStackParamList } from '../../types/navigation';
-import { ConversationSession } from '../../types/models';
+import { formatDuration, generateUUID } from '../../utils/formatters';
 
-type Props = NativeStackScreenProps<AphaSayStackParamList, 'Talk'>;
+const titles = {
+  idle: 'Record your voice',
+  starting: 'Opening microphone…',
+  recording: 'Recording',
+  stopping: 'Stopping…',
+  review: 'Listen to your voice',
+  playing: 'Playing recording',
+  consent: 'Send this clip?',
+  sending: 'Getting words…',
+  speaking: 'Reading aloud',
+  deleting: 'Deleting…',
+  retry: 'Could not delete',
+};
+type Phase = keyof typeof titles;
 
-const SHAPE_LARGE = 28;
-const SHAPE_MEDIUM = 20;
+export function TalkScreen() {
+  const { colors } = useAppTheme();
+  const sessionStore = useSessionStore.useApi();
+  const [ownsClip] = useState(() => captureOwner());
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [seconds, setSeconds] = useState(0);
+  const [notice, setNotice] = useState('');
+  const [result, setResult] = useState<PipelineResult>();
+  const [canSend, setCanSend] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const current = useRef<Phase>('idle');
+  const clip = useRef(new TalkClip());
+  const pending = useRef<Promise<void>>(Promise.resolve());
+  const request = useRef<AbortController | null>(null);
+  const playback = useRef(0);
+  const scroll = useRef<ScrollView>(null);
 
-export function TalkScreen({}: Props) {
-  const theme = useAppTheme();
+  // A second tap while opening options must never authorize an upload.
+  React.useEffect(() => {
+    if (phase !== 'consent') return;
+    const timer = setTimeout(() => setCanSend(true), 750);
+    return () => clearTimeout(timer);
+  }, [phase]);
 
-  const talk = useTalkStore.useApi();
-  const viewState = useTalkStore((s) => s.viewState);
-  const waveformLevels = useTalkStore((s) => s.waveformLevels);
-  const reconstruction = useTalkStore((s) => s.reconstruction);
-  const confidenceTier = useTalkStore((s) => s.confidenceTier);
-  const errorMessage = useTalkStore((s) => s.errorMessage);
-  const originalTranscription = useTalkStore((s) => s.originalTranscription);
+  function show(next: Phase, message = '') {
+    setCanSend(false);
+    current.current = next;
+    setPhase(next);
+    setNotice(message);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+    AccessibilityInfo.announceForAccessibility(message || titles[next]);
+  }
 
-  const profile = useProfileStore((s) => s.profile);
-  const familyMembers = useProfileStore((s) => s.familyMembers);
-  const sessions = useSessionStore((s) => s.sessions);
-  const addSession = useSessionStore((s) => s.addSession);
-
-  const [elapsedMs, setElapsedMs] = useState(0);
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const [snackbar, setSnackbar] = useState<string | null>(null);
-
-  const recordingStartRef = useRef<number>(0);
-  const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const isStoppingRef = useRef<boolean>(false);
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-
-  // Pulse animation while recording
-  useEffect(() => {
-    if (viewState !== 'recording') {
-      pulseAnim.setValue(1);
-      return;
+  // Cancel synchronously, then wait for native prepare/stop before erasing the file.
+  const discard = useCallback(async (message = 'Recording deleted.') => {
+    if (current.current === 'idle' || current.current === 'deleting') return;
+    const speaking = current.current === 'speaking';
+    show('deleting');
+    request.current?.abort();
+    request.current = null;
+    setResult(undefined);
+    setSaved(false);
+    if (speaking) void Speech.stop().catch(() => {});
+    await pending.current.catch(() => {});
+    await clip.current.finish().catch(() => {});
+    try {
+      clip.current.erase();
+      clip.current = new TalkClip();
+      setSeconds(0);
+      show('idle', message);
+    } catch {
+      show('retry', 'A local file may remain. Try deleting again.');
     }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1.08,
-          duration: 700,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 700,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [viewState, pulseAnim]);
-
-  // Cleanup on unmount: stop any in-flight recording or playback
-  useEffect(() => {
-    return () => {
-      if (isRecording()) {
-        stopRecording().catch(() => {});
-      }
-      stopPlayback().catch(() => {});
-      if (tickRef.current) {
-        clearInterval(tickRef.current);
-        tickRef.current = null;
-      }
-    };
   }, []);
 
-  const stopTimer = () => {
-    if (tickRef.current) {
-      clearInterval(tickRef.current);
-      tickRef.current = null;
-    }
-  };
-
-  const handleStop = useCallback(async () => {
-    if (isStoppingRef.current) return;
-    isStoppingRef.current = true;
-    stopTimer();
-
-    const store = talk.getState();
-    if (store.viewState !== 'recording') {
-      isStoppingRef.current = false;
-      return;
-    }
-
-    impactLight();
-    store.setViewState('processing');
-
-    try {
-      const recording = await stopRecording();
-      if (!recording?.uri) {
-        store.setError('No audio captured. Try again.');
-        notificationError();
-        return;
-      }
-
-      store.setRecordingDuration(recording.durationMs);
-
-      const result = await processUtterance(
-        recording.uri,
-        profile,
-        familyMembers,
-        sessions.slice(0, 10),
-      );
-
-      store.setTranscription(result.transcription);
-      store.setReconstruction(result.reconstruction);
-
-      const session: ConversationSession = {
-        id: generateUUID(),
-        timestamp: new Date().toISOString(),
-        originalTranscription: result.transcription,
-        reconstructedText: result.reconstruction.primaryReconstruction,
-        alternatives: result.reconstruction.alternatives,
-        confidence: result.reconstruction.confidence,
-        confidenceTier: result.confidenceTier,
-        errorTypes: result.reconstruction.errorTypes,
-        contextTags: result.reconstruction.contextTags,
-        duration: recording.durationMs,
-        audioUrl: recording.uri,
-        wasSpoken: false,
+  useFocusEffect(
+    useCallback(() => {
+      const leave = () =>
+        void discard('Practice ended. Check that you are ready before recording again.');
+      const sub = AppState.addEventListener('change', (state) => {
+        // The system permission dialog can temporarily make iOS inactive.
+        if (state === 'background' || (state === 'inactive' && current.current !== 'starting'))
+          leave();
+      });
+      return () => {
+        sub.remove();
+        leave();
       };
-      addSession(session);
+    }, [discard]),
+  );
 
-      notificationSuccess();
-    } catch (err: any) {
-      const msg =
-        err?.message ?? 'Could not process your speech. Check your API keys in Settings.';
-      talk.getState().setError(msg);
-      notificationError();
-    } finally {
-      isStoppingRef.current = false;
-    }
-  }, [profile, familyMembers, sessions, addSession, talk]);
-
-  const handleStart = useCallback(async () => {
-    const currentOwner = captureOwner();
-    const perm = await requestRecordingPermissionsAsync();
-    if (!currentOwner()) return;
-    if (!perm.granted) {
-      setSnackbar('Microphone permission is required to record.');
-      return;
-    }
-
-    const store = talk.getState();
-    store.reset();
-    store.setViewState('recording');
-    setElapsedMs(0);
-    recordingStartRef.current = Date.now();
-    isStoppingRef.current = false;
-    impactMedium();
-
-    tickRef.current = setInterval(() => {
-      setElapsedMs(Date.now() - recordingStartRef.current);
-    }, 100);
-
+  async function start() {
+    if (!ownsClip()) return;
+    show('starting');
+    const take = clip.current;
+    const cancelled = () => !ownsClip() || current.current !== 'starting' || clip.current !== take;
     try {
-      await startRecording(
-        (level) => {
-          const current = talk.getState().waveformLevels;
-          const next = [...current.slice(-59), level];
-          talk.getState().updateWaveform(next);
-        },
-        () => {
-          // Silence-detected auto-stop
-          if (currentOwner()) handleStop();
-        },
-      );
-    } catch (err: any) {
-      stopTimer();
-      const msg = err?.message ?? 'Could not start recording.';
-      talk.getState().setError(msg);
-      notificationError();
+      const permission = await requestRecordingPermissionsAsync();
+      if (cancelled()) return;
+      if (!permission.granted)
+        return show('idle', 'Microphone off. Allow access in device settings to record.');
+      if (AppState.currentState === 'background') return show('idle');
+      pending.current = take.start(cancelled, setSeconds, () => {
+        if (current.current === 'recording') void stop();
+      });
+      await pending.current;
+      if (!cancelled()) show('recording');
+    } catch {
+      if (!cancelled()) void discard('Could not record. Check microphone access and try again.');
     }
-  }, [handleStop, talk]);
+  }
 
-  const handleSpeak = useCallback(
-    async (text: string) => {
-      if (!text || isSpeaking) return;
-      setIsSpeaking(true);
-      try {
-        await speakText(
-          text,
-          profile?.voiceCloneId,
-          profile?.communicationPreferences.preferredVoice ?? 'nova',
+  async function stop() {
+    show('stopping');
+    try {
+      pending.current = clip.current.finish();
+      await pending.current;
+      if (current.current !== 'stopping') return;
+      setSeconds(clip.current.seconds);
+      show('review');
+    } catch {
+      if (current.current === 'stopping')
+        void discard('Could not finish recording. Please try again.');
+    }
+  }
+
+  function stopListening(failed = false) {
+    playback.current++;
+    if (current.current === 'speaking') void Speech.stop().catch(() => {});
+    clip.current.stopPlayer();
+    show('review', failed ? 'Playback interrupted. Try again.' : '');
+  }
+
+  async function play(text?: string) {
+    const take = clip.current;
+    const sequence = ++playback.current;
+    const mode = text ? 'speaking' : 'playing';
+    show(mode);
+    const active = () =>
+      ownsClip() && sequence === playback.current && clip.current === take && current.current === mode;
+    const done = (failed: boolean) => {
+      if (active()) stopListening(failed);
+    };
+    try {
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      if (!active()) return;
+      if (text) Speech.speak(text, { onDone: () => done(false), onError: () => done(true) });
+      else take.play(done);
+    } catch {
+      done(true);
+    }
+  }
+
+  async function send() {
+    if (!ownsClip() || current.current !== 'consent' || !canSend || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    show('sending');
+    const timeout = setTimeout(() => controller.abort(), 60000);
+    try {
+      const response = await processUtterance(clip.current.uri, controller.signal);
+      if (!ownsClip() || request.current !== controller) return;
+      if (controller.signal.aborted) throw new Error();
+      setResult(response);
+      show('review', 'Check the words below before using them.');
+    } catch {
+      if (ownsClip() && request.current === controller)
+        show(
+          'review',
+          'No words available. Check your connection and API key. You can still listen.',
         );
-      } catch {
-        setSnackbar('Couldn\'t play audio.');
-      } finally {
-        setIsSpeaking(false);
-      }
-    },
-    [isSpeaking, profile],
-  );
+    } finally {
+      clearTimeout(timeout);
+      if (request.current === controller) request.current = null;
+    }
+  }
 
-  const handleReset = () => {
-    stopPlayback().catch(() => {});
-    setElapsedMs(0);
-    talk.getState().reset();
-  };
+  function save() {
+    if (!ownsClip() || !result || saved) return;
+    const { transcription, reconstruction, confidenceTier } = result;
+    sessionStore.getState().addSession({
+      id: generateUUID(),
+      timestamp: new Date().toISOString(),
+      originalTranscription: transcription,
+      reconstructedText: reconstruction.primaryReconstruction,
+      alternatives: reconstruction.alternatives,
+      confidence: reconstruction.confidence,
+      confidenceTier,
+      errorTypes: [],
+      contextTags: [],
+      duration: seconds,
+      wasSpoken: false,
+    });
+    setSaved(true);
+  }
 
-  // ─── Render states ─────────────────────────────────────────
-
-  const renderIdle = () => (
-    <View style={styles.stateContainer}>
-      <View style={{ alignItems: 'center', gap: Spacing.sm }}>
-        <Text
-          variant="labelLarge"
-          style={{ color: theme.colors.onSurfaceVariant, letterSpacing: 1.5 }}
-        >
-          READY
-        </Text>
-        <Text variant="displaySmall" style={{ fontWeight: '700', textAlign: 'center' }}>
-          Tap to speak
-        </Text>
-        <Text
-          variant="bodyMedium"
-          style={{
-            color: theme.colors.onSurfaceVariant,
-            textAlign: 'center',
-            paddingHorizontal: Spacing.lg,
-          }}
-        >
-          Speak naturally — AphaSay will reconstruct your message and read it aloud
-        </Text>
-      </View>
-
-      <Pressable onPress={handleStart} accessibilityLabel="Start recording">
-        {({ pressed }) => (
-          <Animated.View
-            style={{ transform: [{ scale: pressed ? 0.96 : 1 }] }}
-          >
-            <LinearGradient
-              colors={[theme.colors.primary, theme.colors.tertiary]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.micButton}
-            >
-              <Avatar.Icon
-                icon="microphone"
-                size={120}
-                style={{ backgroundColor: 'transparent' }}
-                color={theme.colors.onPrimary}
-              />
-            </LinearGradient>
-          </Animated.View>
-        )}
-      </Pressable>
-
-      <Text
-        variant="labelMedium"
-        style={{ color: theme.colors.onSurfaceVariant, opacity: 0.7 }}
-      >
-        Auto-stops after a short pause
-      </Text>
-    </View>
-  );
-
-  const renderRecording = () => (
-    <View style={styles.stateContainer}>
-      <View style={{ alignItems: 'center', gap: Spacing.xs }}>
-        <View style={styles.recordingBadge}>
-          <View
-            style={[styles.recordingDot, { backgroundColor: theme.colors.error }]}
-          />
-          <Text
-            variant="labelLarge"
-            style={{ color: theme.colors.error, fontWeight: '700', letterSpacing: 1.5 }}
-          >
-            RECORDING
-          </Text>
-        </View>
-        <Text variant="displaySmall" style={{ fontWeight: '700' }}>
-          {formatDuration(Math.floor(elapsedMs / 1000))}
-        </Text>
-      </View>
-
-      <View style={styles.waveformWrap}>
-        <Waveform levels={waveformLevels} height={120} barCount={48} />
-      </View>
-
-      <Pressable onPress={handleStop} accessibilityLabel="Stop recording">
-        {({ pressed }) => (
-          <Animated.View
-            style={{ transform: [{ scale: pulseAnim }, { scale: pressed ? 0.95 : 1 }] }}
-          >
-            <LinearGradient
-              colors={[theme.colors.error, '#7A0007']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.micButton}
-            >
-              <Avatar.Icon
-                icon="stop"
-                size={96}
-                style={{ backgroundColor: 'transparent' }}
-                color={theme.colors.onError}
-              />
-            </LinearGradient>
-          </Animated.View>
-        )}
-      </Pressable>
-
-      <Text
-        variant="labelMedium"
-        style={{ color: theme.colors.onSurfaceVariant, opacity: 0.7 }}
-      >
-        Tap to stop, or pause to auto-stop
-      </Text>
-    </View>
-  );
-
-  const renderProcessing = () => (
-    <View style={styles.stateContainer}>
-      <LinearGradient
-        colors={[theme.colors.primaryContainer, theme.colors.tertiaryContainer]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.processingCard}
-      >
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-        <Text
-          variant="titleLarge"
-          style={{ color: theme.colors.onPrimaryContainer, fontWeight: '700' }}
-        >
-          Reconstructing
-        </Text>
-        <Text
-          variant="bodyMedium"
-          style={{ color: theme.colors.onPrimaryContainer, opacity: 0.8, textAlign: 'center' }}
-        >
-          Transcribing your voice and shaping it into a clear message…
-        </Text>
-      </LinearGradient>
-    </View>
-  );
-
-  const renderResult = () => {
-    const primary = reconstruction?.primaryReconstruction ?? '';
-    const alts = reconstruction?.alternatives ?? [];
-
+  const body = { fontSize: 19, color: colors.onSurface };
+  function button(
+    label: string,
+    action: () => void,
+    tone: 'primary' | 'secondary' | 'delete' = 'primary',
+  ) {
+    const backgroundColor =
+      tone === 'primary'
+        ? colors.primary
+        : tone === 'delete'
+          ? colors.errorContainer
+          : colors.primaryContainer;
+    const color =
+      tone === 'primary'
+        ? colors.onPrimary
+        : tone === 'delete'
+          ? colors.onErrorContainer
+          : colors.onPrimaryContainer;
     return (
-      <ScrollView
-        contentContainerStyle={styles.resultContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Reconstruction hero */}
-        <LinearGradient
-          colors={[theme.colors.primaryContainer, theme.colors.tertiaryContainer]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.reconstructHero}
-        >
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            <Text
-              variant="labelLarge"
-              style={{ color: theme.colors.onPrimaryContainer, opacity: 0.75, letterSpacing: 1 }}
-            >
-              YOUR MESSAGE
-            </Text>
-            {confidenceTier && (
-              <ConfidenceBadge
-                tier={confidenceTier}
-                confidence={reconstruction?.confidence ?? 0}
-              />
-            )}
-          </View>
-          <Text
-            variant="headlineMedium"
-            style={{
-              color: theme.colors.onPrimaryContainer,
-              fontWeight: '700',
-              lineHeight: 36,
-            }}
-          >
-            {primary}
-          </Text>
-          {originalTranscription ? (
-            <View
-              style={{
-                borderTopWidth: 1,
-                borderTopColor: theme.colors.onPrimaryContainer + '22',
-                paddingTop: Spacing.sm,
-              }}
-            >
-              <Text
-                variant="labelSmall"
-                style={{ color: theme.colors.onPrimaryContainer, opacity: 0.7 }}
-              >
-                You said
-              </Text>
-              <Text
-                variant="bodyMedium"
-                style={{ color: theme.colors.onPrimaryContainer, opacity: 0.85, fontStyle: 'italic' }}
-              >
-                “{originalTranscription}”
-              </Text>
-            </View>
-          ) : null}
-        </LinearGradient>
-
-        {/* Speak This — primary action */}
-        <Pressable
-          onPress={() => handleSpeak(primary)}
-          disabled={isSpeaking || !primary}
-          style={({ pressed }) => [
-            styles.speakBtn,
-            { transform: [{ scale: pressed ? 0.98 : 1 }], opacity: isSpeaking ? 0.6 : 1 },
-          ]}
-        >
-          <LinearGradient
-            colors={[theme.colors.primary, theme.colors.tertiary]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.speakBtnInner}
-          >
-            <Avatar.Icon
-              icon={isSpeaking ? 'volume-medium' : 'volume-high'}
-              size={48}
-              style={{ backgroundColor: 'rgba(255,255,255,0.18)' }}
-              color={theme.colors.onPrimary}
-            />
-            <View style={{ flex: 1 }}>
-              <Text
-                variant="titleLarge"
-                style={{ color: theme.colors.onPrimary, fontWeight: '700' }}
-              >
-                {isSpeaking ? 'Speaking…' : 'Speak this'}
-              </Text>
-              <Text
-                variant="bodySmall"
-                style={{ color: theme.colors.onPrimary, opacity: 0.9 }}
-              >
-                Tap to hear it
-              </Text>
-            </View>
-          </LinearGradient>
-        </Pressable>
-
-        {/* Alternatives */}
-        {alts.length > 0 && (
-          <View style={{ gap: Spacing.sm }}>
-            <Text
-              variant="titleMedium"
-              style={{ fontWeight: '700' }}
-            >
-              Did you mean…
-            </Text>
-            {alts.map((alt, i) => (
-              <Pressable
-                key={i}
-                onPress={() => handleSpeak(alt)}
-                disabled={isSpeaking}
-                style={({ pressed }) => [
-                  styles.altCard,
-                  {
-                    backgroundColor: theme.colors.surfaceVariant,
-                    transform: [{ scale: pressed ? 0.98 : 1 }],
-                  },
-                ]}
-              >
-                <Avatar.Icon
-                  icon="text-box-outline"
-                  size={36}
-                  style={{ backgroundColor: theme.colors.secondaryContainer }}
-                  color={theme.colors.onSecondaryContainer}
-                />
-                <Text
-                  variant="bodyLarge"
-                  style={{
-                    color: theme.colors.onSurfaceVariant,
-                    flex: 1,
-                    fontWeight: '500',
-                  }}
-                >
-                  {alt}
-                </Text>
-                <IconButton
-                  icon="volume-high"
-                  iconColor={theme.colors.primary}
-                  size={22}
-                />
-              </Pressable>
-            ))}
-          </View>
-        )}
-
-        {/* Try again */}
-        <Pressable
-          onPress={handleReset}
-          style={({ pressed }) => [
-            styles.tryAgain,
-            {
-              borderColor: theme.colors.outline,
-              transform: [{ scale: pressed ? 0.98 : 1 }],
-            },
-          ]}
-        >
-          <Avatar.Icon
-            icon="refresh"
-            size={28}
-            style={{ backgroundColor: 'transparent' }}
-            color={theme.colors.primary}
-          />
-          <Text
-            variant="titleMedium"
-            style={{ color: theme.colors.primary, fontWeight: '600' }}
-          >
-            Try again
-          </Text>
-        </Pressable>
-      </ScrollView>
-    );
-  };
-
-  const renderError = () => (
-    <View style={styles.stateContainer}>
-      <LinearGradient
-        colors={[theme.colors.errorContainer, theme.colors.surfaceVariant]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.errorCard}
-      >
-        <Avatar.Icon
-          icon="alert-circle-outline"
-          size={64}
-          style={{ backgroundColor: theme.colors.error }}
-          color={theme.colors.onError}
-        />
-        <Text
-          variant="titleLarge"
-          style={{ color: theme.colors.onErrorContainer, fontWeight: '700', textAlign: 'center' }}
-        >
-          Something went wrong
-        </Text>
-        <Text
-          variant="bodyMedium"
-          style={{
-            color: theme.colors.onErrorContainer,
-            opacity: 0.85,
-            textAlign: 'center',
-          }}
-        >
-          {errorMessage}
-        </Text>
-      </LinearGradient>
-
       <Pressable
-        onPress={handleReset}
-        style={({ pressed }) => [
-          styles.speakBtn,
-          { transform: [{ scale: pressed ? 0.98 : 1 }] },
-        ]}
+        accessibilityRole="button"
+        onPress={() => {
+          if (current.current === phase) action();
+        }}
+        style={({ pressed }) => ({
+          backgroundColor,
+          opacity: pressed ? 0.75 : 1,
+          minHeight: 64,
+          padding: 16,
+          justifyContent: 'center',
+          borderRadius: 20,
+        })}
       >
-        <LinearGradient
-          colors={[theme.colors.primary, theme.colors.tertiary]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.speakBtnInner}
-        >
-          <Avatar.Icon
-            icon="refresh"
-            size={40}
-            style={{ backgroundColor: 'rgba(255,255,255,0.18)' }}
-            color={theme.colors.onPrimary}
-          />
-          <Text
-            variant="titleLarge"
-            style={{ color: theme.colors.onPrimary, fontWeight: '700', flex: 1 }}
-          >
-            Try again
-          </Text>
-        </LinearGradient>
+        <Text style={{ color, textAlign: 'center', fontWeight: '700', fontSize: 20 }}>{label}</Text>
       </Pressable>
-    </View>
-  );
+    );
+  }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      {viewState === 'idle' && renderIdle()}
-      {viewState === 'recording' && renderRecording()}
-      {viewState === 'processing' && renderProcessing()}
-      {viewState === 'result' && renderResult()}
-      {viewState === 'error' && renderError()}
-
-      <Snackbar
-        visible={snackbar !== null}
-        onDismiss={() => setSnackbar(null)}
-        duration={3000}
+    <ScrollView
+      ref={scroll}
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={{
+        padding: 24,
+        gap: 16,
+        maxWidth: 600,
+        width: '100%',
+        alignSelf: 'center',
+      }}
+    >
+      <Text style={{ color: colors.primary, fontSize: 15, letterSpacing: 2, fontWeight: '700' }}>
+        VOICE PRACTICE
+      </Text>
+      <Text
+        accessibilityRole="header"
+        style={{
+          fontSize: 32,
+          fontWeight: '700',
+          color: phase === 'recording' ? colors.error : colors.onSurface,
+        }}
       >
-        {snackbar ?? ''}
-      </Snackbar>
-    </View>
+        {titles[phase]}
+      </Text>
+      {!!notice && (
+        <Text accessibilityRole="alert" style={body}>
+          {notice}
+        </Text>
+      )}
+      {phase === 'idle' && (
+        <>
+          <Text style={body}>Start turns on your microphone. Tap Stop when you finish.</Text>
+          <View
+            style={{
+              backgroundColor: colors.primaryContainer,
+              padding: 20,
+              borderRadius: 20,
+              gap: 10,
+            }}
+          >
+            <Text style={{ ...body, fontWeight: '700' }}>On this device</Text>
+            <Text style={body}>
+              Listen without sending anything. Online transcription is optional.
+            </Text>
+            <Text style={body}>Leaving this screen or switching apps deletes your clip.</Text>
+          </View>
+          {button('Start recording', start)}
+        </>
+      )}
+      {phase === 'starting' && button('Cancel', () => discard('Cancelled.'), 'secondary')}
+      {phase === 'recording' && (
+        <>
+          <Text style={{ ...body, fontSize: 34 }}>{formatDuration(seconds)}</Text>
+          {button('Stop and review', stop)}
+          {button('Discard recording', () => discard(), 'delete')}
+          <Text style={body}>Take your time. Pauses are OK.</Text>
+        </>
+      )}
+      {phase === 'review' && (
+        <>
+          <Text style={body}>Your recording · {formatDuration(seconds)}</Text>
+          {button('Play recording', () => play())}
+          {button('Delete recording', () => discard(), 'delete')}
+          {!result ? (
+            <>
+              <Text style={body}>Want to see the words? You can review what gets sent first.</Text>
+              {button('Online transcription options', () => show('consent'), 'secondary')}
+            </>
+          ) : (
+            <>
+              <Text style={{ ...body, fontWeight: '700' }}>Transcript</Text>
+              <Text selectable style={body}>
+                {result.transcription}
+              </Text>
+              <Text style={{ ...body, fontWeight: '700' }}>Suggested message</Text>
+              {[
+                result.reconstruction.primaryReconstruction,
+                ...result.reconstruction.alternatives,
+              ].map((text, i) => (
+                <View key={i} style={{ gap: 8 }}>
+                  <Text selectable style={body}>
+                    {text}
+                  </Text>
+                  {button('Read option ' + (i + 1) + ' aloud', () => play(text), 'secondary')}
+                </View>
+              ))}
+              <Text style={body}>
+                {saved
+                  ? 'Text saved. Deleting audio keeps your saved text.'
+                  : 'Others using this app can see saved text in History. The caregiver dashboard shows the session count.'}
+              </Text>
+              {!saved && button('Save text to History', save, 'secondary')}
+            </>
+          )}
+        </>
+      )}
+      {(phase === 'playing' || phase === 'speaking') &&
+        button('Stop playback', () => stopListening())}
+      {phase === 'consent' && (
+        <>
+          <Text style={body}>
+            OpenAI will receive this recording and its transcript to suggest wording. Your API key
+            may be charged.
+          </Text>
+          <Text style={body}>
+            Words may be wrong. Deleting the clip here cannot recall data already sent.
+          </Text>
+          {button('Keep on device', () => show('review'))}
+          {canSend && button('Send once to OpenAI', send, 'secondary')}
+        </>
+      )}
+      {phase === 'sending' &&
+        button('Cancel request', () => {
+          request.current?.abort();
+          request.current = null;
+          show('review', 'Cancelled. Data may already have been sent.');
+        })}
+      {phase === 'retry' && button('Retry deletion', () => discard(), 'delete')}
+    </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  stateContainer: {
-    flex: 1,
-    padding: Spacing.lg,
-    alignItems: 'center',
-    justifyContent: 'space-around',
-  },
-  micButton: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.18,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 12,
-  },
-  recordingBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.xs,
-    marginBottom: Spacing.xs,
-  },
-  recordingDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  waveformWrap: {
-    width: '100%',
-    paddingHorizontal: Spacing.md,
-  },
-  processingCard: {
-    width: '100%',
-    borderRadius: SHAPE_LARGE,
-    padding: Spacing.xl,
-    alignItems: 'center',
-    gap: Spacing.md,
-  },
-  resultContent: {
-    padding: Spacing.md,
-    paddingBottom: Spacing.xxl,
-    gap: Spacing.md,
-  },
-  reconstructHero: {
-    borderRadius: SHAPE_LARGE,
-    padding: Spacing.lg,
-    gap: Spacing.md,
-  },
-  speakBtn: {
-    borderRadius: SHAPE_LARGE,
-    overflow: 'hidden',
-  },
-  speakBtnInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    padding: Spacing.lg,
-  },
-  altCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    padding: Spacing.md,
-    borderRadius: SHAPE_MEDIUM,
-  },
-  tryAgain: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.sm,
-    paddingVertical: Spacing.md,
-    borderRadius: 999,
-    borderWidth: 1,
-    marginTop: Spacing.sm,
-  },
-  errorCard: {
-    width: '100%',
-    borderRadius: SHAPE_LARGE,
-    padding: Spacing.xl,
-    alignItems: 'center',
-    gap: Spacing.md,
-  },
-});

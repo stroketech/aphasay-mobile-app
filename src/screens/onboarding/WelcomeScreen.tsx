@@ -23,18 +23,18 @@ interface Slide {
 const SLIDES: Slide[] = [
   {
     icon: 'message-text',
-    title: 'Speak with your voice',
-    body: 'AphaSay turns short fragments into full sentences and reads them aloud — in your own voice if you like.',
+    title: 'Say a phrase',
+    body: 'Open Speak, then Quick Phrases. Tap a greeting or a request to hear it aloud.',
   },
   {
     icon: 'heart-pulse',
-    title: 'FAST stroke check',
-    body: 'A guided face / arm / speech screening for moments when something feels off. Not a substitute for 911.',
+    title: 'In an emergency',
+    body: 'Call your local emergency number right away if you suspect a stroke. Do not wait for an app check.',
   },
   {
     icon: 'face-recognition',
     title: 'Selfie practice',
-    body: 'Daily speech and face exercises with live tracking, so you can see your progress over time.',
+    body: 'Explore face and speech exercises. Camera access is optional during setup.',
   },
 ];
 
@@ -70,7 +70,7 @@ export function WelcomeScreen({ navigation }: Props) {
         scrollEventThrottle={16}
       >
         {SLIDES.map((slide) => (
-          <View key={slide.title} style={[styles.slide, { width }]}>
+          <ScrollView key={slide.title} style={{ width }} contentContainerStyle={styles.slide}>
             <Avatar.Icon
               icon={slide.icon}
               size={120}
@@ -86,7 +86,7 @@ export function WelcomeScreen({ navigation }: Props) {
             >
               {slide.body}
             </Text>
-          </View>
+          </ScrollView>
         ))}
       </ScrollView>
 
@@ -113,7 +113,7 @@ export function WelcomeScreen({ navigation }: Props) {
           mode="contained"
           icon={isLast ? 'arrow-right' : 'chevron-right'}
           onPress={handleNext}
-          contentStyle={{ height: 52, flexDirection: 'row-reverse' }}
+          contentStyle={{ minHeight: 52, flexDirection: 'row-reverse' }}
         >
           {isLast ? 'Get started' : 'Next'}
         </Button>
@@ -125,7 +125,6 @@ export function WelcomeScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   slide: {
-    flex: 1,
     paddingHorizontal: Spacing.xl,
     paddingTop: Spacing.xxl * 2,
     alignItems: 'center',

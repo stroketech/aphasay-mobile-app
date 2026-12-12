@@ -1,0 +1,176 @@
+// Stable keys keep favorites intact when the board is rearranged.
+const groups = {
+  Needs: [
+    ['yes', '✅', 'Yes'],
+    ['no', '✋', 'No'],
+    ['help', '🙋', 'Help me please'],
+    ['bath', '🚽', 'I need the bathroom'],
+    ['water', '💧', 'I need water'],
+    ['rest', '🛏️', 'I need to rest'],
+    ['food', '🍽️', 'I am hungry'],
+    ['wait', '⏳', 'Please wait'],
+    ['meds', '💊', 'I need my medication'],
+    ['doctor', '🩺', 'Call my doctor'],
+    ['dizzy', '💫', 'I feel dizzy'],
+  ],
+  Pain: [
+    ['hurt', '🩹', 'I am in pain'],
+    ['here', '👇', 'It hurts here'],
+    ['head', '🤕', 'I have a headache'],
+    ['back', '🔙', 'My back hurts'],
+    ['arm', '💪', 'My arm hurts'],
+    ['leg', '🦵', 'My leg hurts'],
+    ['more', '⬆️', 'It hurts more'],
+    ['less', '⬇️', 'It hurts less'],
+  ],
+  Emotions: [
+    ['happy', '🙂', 'I am happy'],
+    ['sad', '😢', 'I am sad'],
+    ['angry', '😣', 'I am frustrated'],
+    ['love', '❤️', 'I love you'],
+    ['fear', '😟', 'I am scared'],
+    ['calm', '😌', 'I feel calm'],
+  ],
+  People: [
+    ['family', '🏡', 'I want my family'],
+    ['friend', '🤝', 'I want my friend'],
+    ['nurse', '🩺', 'I need a nurse'],
+    ['carer', '🤲', 'I need my caregiver'],
+  ],
+  Places: [
+    ['home', '🏠', 'I want to go home'],
+    ['garden', '🌿', 'I want to go outside'],
+    ['room', '🛏️', 'I want to go to my room'],
+    ['clinic', '🏥', 'I want to go to the clinic'],
+  ],
+  Activities: [
+    ['music', '🎵', 'I want music'],
+    ['tv', '📺', 'I want to watch TV'],
+    ['read', '📖', 'I want to read'],
+    ['chat', '💬', 'I want to talk'],
+  ],
+  Greetings: [
+    ['hello', '👋', 'Hello'],
+    ['morning', '🌞', 'Good morning'],
+    ['how', '💬', 'How are you?'],
+    ['thanks', '🙏', 'Thank you'],
+    ['bye', '👋', 'Goodbye'],
+  ],
+  Emergency: [
+    ['now', '🆘', 'I need help now'],
+    ['wrong', '⚠️', 'Something is wrong'],
+    ['call', '📞', 'Call 911'],
+  ],
+};
+export type Group = keyof typeof groups;
+export const categories = Object.keys(groups) as Group[];
+export type Phrase = { id: string; text: string; group: Group };
+export type Card = Phrase & { symbol?: string };
+export type Board = { custom: Phrase[]; stars: string[] };
+export const defaults: Card[] = categories.flatMap((group) =>
+  groups[group].map(([id, symbol, text]) => ({ id, symbol, text, group })),
+);
+export const empty: Board = { custom: [], stars: [] };
+
+export function visible(board: Board, group: Group | 'Favorites') {
+  const cards: Card[] = [...board.custom, ...defaults];
+  return group === 'Favorites'
+    ? cards.filter((c) => board.stars.includes(c.id))
+    : cards.filter((c) => c.group === group);
+}
+export function toggle(board: Board, id: string): Board {
+  const stars = board.stars;
+  return { ...board, stars: stars.includes(id) ? stars.filter((s) => s !== id) : [...stars, id] };
+}
+export function remove(board: Board, id: string): Board {
+  return {
+    custom: board.custom.filter((p) => p.id !== id),
+    stars: board.stars.filter((s) => s !== id),
+  };
+}
+export function decode(raw: string | null): Board {
+  if (raw === null) return empty;
+  const data = JSON.parse(raw);
+  if (!Array.isArray(data?.custom) || !Array.isArray(data?.stars)) throw Error('Invalid board');
+  const ids = new Set(defaults.map((c) => c.id));
+  for (const p of data.custom) {
+    if (
+      typeof p?.id !== 'string' ||
+      !/^u\d+$/.test(p.id) ||
+      ids.has(p.id) ||
+      !categories.includes(p.group) ||
+      typeof p.text !== 'string' ||
+      !p.text.trim() ||
+      p.text.length > 120
+    )
+      throw Error('Invalid phrase');
+    ids.add(p.id);
+  }
+  if (data.stars.some((id: string) => !ids.has(id))) throw Error('Invalid favorite');
+  return data;
+}
+
+// Serialize reads after in-flight writes even when navigating away and back.
+let pending = Promise.resolve();
+export function ordered<T>(task: () => Promise<T>) {
+  const result = pending.then(task);
+  pending = result.then(
+    () => {},
+    () => {},
+  );
+  return result;
+}
+
+type Engine = {
+  stop: () => Promise<void>;
+  speak: (
+    text: string,
+    options: {
+      language: string;
+      rate: number;
+      onDone: () => void;
+      onStopped: () => void;
+      onError: () => void;
+    },
+  ) => void;
+};
+export type Status = 'idle' | 'playing' | 'failed';
+export function player(engine: Engine, status: (value: Status) => void) {
+  let generation = 0;
+  let active = false;
+  return {
+    async play(text: string) {
+      const token = ++generation;
+      active = true;
+      status('playing');
+      function finish(next: Status) {
+        if (token !== generation) return;
+        active = false;
+        generation++;
+        status(next);
+      }
+      try {
+        await engine.stop();
+        if (token !== generation) return;
+        engine.speak(text, {
+          language: 'en-US',
+          rate: 0.9,
+          onDone: () => finish('idle'),
+          onStopped: () => finish('idle'),
+          onError: () => finish('failed'),
+        });
+      } catch {
+        finish('failed');
+      }
+    },
+    stop() {
+      if (!active) return;
+      const token = ++generation;
+      active = false;
+      status('idle');
+      void engine.stop().catch(() => {
+        if (token === generation) status('failed');
+      });
+    },
+  };
+}

@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Exclude provider credentials from build uploads
+.env
+.env.*
+!.env.example

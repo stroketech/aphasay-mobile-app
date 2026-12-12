@@ -1,0 +1,7 @@
+{
+  "name": "AphaSay",
+  "appleSubtitle": "Everyday phrases for aphasia",
+  "appleKeywords": "speech,communication,conversation,caregiver,language,voice,needs,greetings",
+  "playShortDescription": "Tap a phrase to say hello, ask for help or share how you feel.",
+  "description": "Sometimes a short phrase is enough. Open Speak, choose Quick Phrases and tap the words you want to say. Try “Good morning,” “I need to rest” or “Thank you.”\n\nChoose setup for yourself or someone you support. You can skip the profile and finish setup without granting camera, microphone or location access.\n\nTalk and FAST speech features use OpenAI for transcription. Talk can share profile, family and health details to suggest wording. Voice playback may send text to OpenAI or ElevenLabs. Online features need a connection and provider access. Check suggested words carefully.\n\nAphaSay cannot diagnose or rule out a stroke. It does not replace professional care. If you suspect a stroke, call your local emergency number immediately. Do not wait for an app check."
+}

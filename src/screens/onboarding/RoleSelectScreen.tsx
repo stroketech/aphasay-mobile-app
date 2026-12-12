@@ -1,5 +1,6 @@
+import { PracticeEntry } from '../../practice/PracticeEntry';
 import React, { useState } from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { Text, Avatar, Button } from 'react-native-paper';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAppTheme, Spacing, CornerRadius } from '../../theme';
@@ -21,7 +22,7 @@ const OPTIONS: RoleOption[] = [
     role: UserRole.Patient,
     icon: 'account-voice',
     title: 'Patient',
-    description: 'I have aphasia or trouble speaking. AphaSay will help me communicate.',
+    description: 'I want support with speaking.',
   },
   {
     role: UserRole.Caregiver,
@@ -44,7 +45,8 @@ export function RoleSelectScreen({ navigation }: Props) {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <PracticeEntry guest />
         <Text variant="headlineMedium" style={styles.title}>
           Who's using AphaSay?
         </Text>
@@ -61,6 +63,9 @@ export function RoleSelectScreen({ navigation }: Props) {
             return (
               <Pressable
                 key={opt.role}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: isSelected }}
+                accessibilityLabel={opt.title + '. ' + opt.description}
                 onPress={() => setSelected(opt.role)}
                 style={[
                   styles.card,
@@ -115,7 +120,7 @@ export function RoleSelectScreen({ navigation }: Props) {
             );
           })}
         </View>
-      </View>
+      </ScrollView>
 
       <View style={styles.footer}>
         <Button
@@ -123,7 +128,7 @@ export function RoleSelectScreen({ navigation }: Props) {
           icon="arrow-right"
           onPress={handleContinue}
           disabled={!selected}
-          contentStyle={{ height: 52, flexDirection: 'row-reverse' }}
+          contentStyle={{ minHeight: 52, flexDirection: 'row-reverse' }}
         >
           Continue
         </Button>
@@ -135,7 +140,7 @@ export function RoleSelectScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: {
-    flex: 1,
+    flexGrow: 1,
     padding: Spacing.lg,
     paddingTop: Spacing.xxl * 1.5,
   },
