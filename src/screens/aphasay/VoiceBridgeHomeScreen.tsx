@@ -198,6 +198,11 @@ export function VoiceBridgeHomeScreen({ navigation }: Props) {
           >
             Set up profile
           </Button>
+          {__DEV__ && (
+            <Button mode="outlined" onPress={() => navigation.navigate("PronunciationReview")}>
+              Practice · Word audio review
+            </Button>
+          )}
         </View>
       </ScrollView>
 

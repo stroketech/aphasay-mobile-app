@@ -1,0 +1,16 @@
+import type { Clip, Word } from './playback';
+
+const ids = ['sun', 'moon', 'star'];
+function words(locale: string, labels: string[]): Word[] {
+  return ids.map((id, index) => ({ id: 'sky.' + id, text: labels[index], locale, revision: '1' }));
+}
+
+export const english = words('en-US', ['Sun', 'Moon', 'Star']);
+export const spanish = words('es-MX', ['Sol', 'Luna', 'Estrella']);
+
+// Review builds only. Do not mark approved without recording sign-off.
+export const samples: Clip[] = [
+  { ...english[0], asset: require('../../../assets/pronunciation/sun.wav'), review: 'pending' },
+  { ...english[1], asset: require('../../../assets/pronunciation/moon.wav'), review: 'pending' },
+  { ...english[2], asset: require('../../../assets/pronunciation/star.wav'), review: 'pending' },
+];

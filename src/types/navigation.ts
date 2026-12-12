@@ -50,6 +50,7 @@ export type AphaSayStackParamList = {
   ProgressDashboard: undefined;
   CaregiverDashboard: undefined;
   PatientProfileSetup: undefined;
+  PronunciationReview: undefined;
 };
 
 // ── Selfi Mode Stack (NEW) ──
