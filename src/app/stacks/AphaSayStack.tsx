@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AphaSayStackParamList } from '../../types/navigation';
 import { FlatHeader } from '../FlatHeader';
 import { VoiceBridgeHomeScreen } from '../../screens/aphasay/VoiceBridgeHomeScreen';
+import { ConversationCards } from '../../screens/aphasay/ConversationCards';
 import { TalkScreen } from '../../screens/aphasay/TalkScreen';
 import { MultiOptionScreen } from '../../screens/aphasay/MultiOptionScreen';
 import { QuickPhrasesScreen } from '../../screens/aphasay/QuickPhrasesScreen';
@@ -22,6 +23,7 @@ export function AphaSayStack() {
         component={VoiceBridgeHomeScreen}
         options={{ title: 'Speak', headerShown: false }}
       />
+      <Stack.Screen name="ConversationCards" component={ConversationCards} options={{ title: "Conversation cards" }} />
       <Stack.Screen name="Talk" component={TalkScreen} options={{ title: 'Talk' }} />
       {__DEV__ && (
         <Stack.Screen
