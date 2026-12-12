@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "aphasay-mobile",
+    "name": "AphaSay",
     "slug": "aphasay-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/adaptive-icon.png",
+    "icon": "./assets/ios-store.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
@@ -13,14 +13,13 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "icon": "./assets/adaptive-icon.png",
+      "icon": "./assets/ios-store.png",
       "supportsTablet": true,
       "bundleIdentifier": "com.aphasay.mobile",
       "infoPlist": {
-        "NSCameraUsageDescription": "AphaSay needs camera access for FAST Check face/arm analysis and Selfi Mode face tracking.",
-        "NSMicrophoneUsageDescription": "AphaSay needs microphone access to record your speech for AI-assisted communication.",
-        "NSSpeechRecognitionUsageDescription": "AphaSay uses speech recognition for the FAST Check speech test.",
-        "NSLocationWhenInUseUsageDescription": "AphaSay can include your location when calling emergency services."
+        "NSCameraUsageDescription": "AphaSay uses the camera to track face and arm movements in FAST and face movements in Selfie.",
+        "NSMicrophoneUsageDescription": "AphaSay records speech for Talk and FAST. Audio is sent to OpenAI for transcription.",
+        "NSLocationWhenInUseUsageDescription": "AphaSay can show your location in a script you can read to an emergency dispatcher."
       }
     },
     "android": {
@@ -38,24 +37,58 @@
         "RECORD_AUDIO",
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION"
+      ],
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       [
         "react-native-vision-camera",
         {
-          "cameraPermissionText": "AphaSay needs camera access for face analysis and Selfi Mode tracking.",
+          "cameraPermissionText": "AphaSay uses the camera to track face and arm movements in FAST and face movements in Selfie.",
           "enableMicrophonePermission": true,
-          "microphonePermissionText": "AphaSay needs microphone access to record speech."
+          "microphonePermissionText": "AphaSay records speech for Talk and FAST. Audio is sent to OpenAI for transcription."
         }
       ],
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "AphaSay records speech for Talk and FAST. Audio is sent to OpenAI for transcription.",
+          "enableBackgroundRecording": false
+        }
+      ],
       "expo-asset",
-      "./plugins/withMediaPipeAssets"
+      "./plugins/withMediaPipeAssets",
+      [
+        "expo-location",
+        {
+          "locationAlwaysPermission": false,
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationWhenInUsePermission": "AphaSay can show your location in a script you can read to an emergency dispatcher."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": false,
+          "cameraPermission": "AphaSay uses the camera to track face and arm movements in FAST and face movements in Selfie.",
+          "microphonePermission": "AphaSay records speech for Talk and FAST. Audio is sent to OpenAI for transcription."
+        }
+      ]
     ]
   }
 }

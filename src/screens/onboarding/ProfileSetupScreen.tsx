@@ -14,7 +14,6 @@ export function ProfileSetupScreen({ navigation }: Props) {
   const theme = useAppTheme();
   const role = useAppStore((s) => s.currentUserRole);
   const initializeProfile = useProfileStore((s) => s.initializeProfile);
-  const updateProfile = useProfileStore((s) => s.updateProfile);
   const addFamilyMember = useProfileStore((s) => s.addFamilyMember);
 
   const isCaregiver = role === UserRole.Caregiver;
@@ -57,9 +56,7 @@ export function ProfileSetupScreen({ navigation }: Props) {
             variant="bodyLarge"
             style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
           >
-            {isCaregiver
-              ? 'Tell us a little about the person you\'re helping.'
-              : 'AphaSay uses your name to personalize prompts and reconstructions.'}
+            Use nicknames or skip this step. Talk may send names and relationships to OpenAI to suggest words.
           </Text>
         </View>
 
@@ -85,7 +82,7 @@ export function ProfileSetupScreen({ navigation }: Props) {
               />
               <TextInput
                 mode="outlined"
-                label="Your relationship (e.g. daughter, spouse)"
+                label="Relationship"
                 value={relationship}
                 onChangeText={setRelationship}
                 autoCapitalize="words"
@@ -102,9 +99,12 @@ export function ProfileSetupScreen({ navigation }: Props) {
           icon="arrow-right"
           onPress={handleContinue}
           disabled={!canContinue}
-          contentStyle={{ height: 52, flexDirection: 'row-reverse' }}
+          contentStyle={{ minHeight: 52, flexDirection: 'row-reverse' }}
         >
-          Continue
+          Save and continue
+        </Button>
+        <Button mode="text" contentStyle={{ minHeight: 48 }} onPress={() => navigation.navigate('Complete')}>
+          Skip profile
         </Button>
       </View>
     </KeyboardAvoidingView>

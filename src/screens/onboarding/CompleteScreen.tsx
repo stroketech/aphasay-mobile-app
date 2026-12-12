@@ -1,23 +1,15 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { Text, Avatar, Button } from 'react-native-paper';
 import { useAppTheme, Spacing } from '../../theme';
 import { useAppStore } from '../../stores/useAppStore';
-import { useProfileStore } from '../../stores/useProfileStore';
-import { UserRole } from '../../types/models';
-
 export function CompleteScreen() {
   const theme = useAppTheme();
-  const role = useAppStore((s) => s.currentUserRole);
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
-  const profile = useProfileStore((s) => s.profile);
-
-  const isCaregiver = role === UserRole.Caregiver;
-  const greetingName = profile?.name ?? 'there';
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         <Avatar.Icon
           icon="check-circle-outline"
           size={140}
@@ -31,18 +23,16 @@ export function CompleteScreen() {
           variant="bodyLarge"
           style={[styles.body, { color: theme.colors.onSurfaceVariant }]}
         >
-          {isCaregiver
-            ? `${greetingName}'s profile is ready. Open the Speak tab to help them communicate, or FAST Check if something feels wrong.`
-            : `Welcome, ${greetingName}. Tap Speak to start a conversation, or explore Selfie for daily practice.`}
+          Open Speak and choose Quick Phrases to try a greeting.
         </Text>
-      </View>
+      </ScrollView>
 
       <View style={styles.footer}>
         <Button
           mode="contained"
           icon="arrow-right"
           onPress={completeOnboarding}
-          contentStyle={{ height: 52, flexDirection: 'row-reverse' }}
+          contentStyle={{ minHeight: 52, flexDirection: 'row-reverse' }}
         >
           Enter AphaSay
         </Button>
@@ -54,7 +44,7 @@ export function CompleteScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: Spacing.xl,
