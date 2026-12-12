@@ -57,7 +57,7 @@ export function SpeechCheckScreen() {
         <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>
           Step 3 of 3
         </Text>
-        <Text variant="headlineMedium" style={{ color: theme.colors.primary }}>
+        <Text accessibilityRole="header" variant="headlineMedium" style={{ color: theme.colors.primary }}>
           Speech Check
         </Text>
         <Text
@@ -79,7 +79,7 @@ export function SpeechCheckScreen() {
             Say this phrase
           </Text>
           <Text
-            variant="headlineSmall"
+            accessibilityRole="header" variant="headlineSmall"
             style={{ textAlign: 'center', fontStyle: 'italic', marginTop: Spacing.xs }}
           >
             “{CheckConstants.targetPhrase}”
@@ -133,7 +133,7 @@ export function SpeechCheckScreen() {
             void start();
           }}
           style={{ marginTop: Spacing.lg }}
-          contentStyle={{ height: 52 }}
+          contentStyle={{ minHeight: 52 }}
         >
           Start Speech Check
         </Button>
@@ -236,7 +236,7 @@ export function SpeechCheckScreen() {
           </Card>
 
           {result.outcome === CheckOutcome.Inconclusive ? (
-            <Button mode="outlined" icon="refresh" onPress={reset} contentStyle={{ height: 52 }}>
+            <Button mode="outlined" icon="refresh" onPress={reset} contentStyle={{ minHeight: 52 }}>
               Try again
             </Button>
           ) : null}
@@ -245,7 +245,7 @@ export function SpeechCheckScreen() {
             mode="contained"
             icon="clipboard-check"
             onPress={handleViewResults}
-            contentStyle={{ height: 52 }}
+            contentStyle={{ minHeight: 52 }}
           >
             View Results
           </Button>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, useWindowDimensions } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -53,6 +53,8 @@ const FAST_CARDS: FastCard[] = [
 
 export function HomeScreen({ navigation }: Props) {
   const theme = useAppTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const singleColumn = width / fontScale < 320;
   const insets = useSafeAreaInsets();
 
   const tonePalette = (tone: FastCard['tone']) => {
@@ -120,13 +122,14 @@ export function HomeScreen({ navigation }: Props) {
         </Text>
       </LinearGradient>
 
-      <View style={styles.grid}>
+      <View style={[styles.grid, singleColumn && { flexDirection: 'column' }]}>
         {FAST_CARDS.map((card) => {
           const tone = tonePalette(card.tone);
           return (
             <View
               key={card.letter}
-              style={[styles.tile, { backgroundColor: tone.bg }]}
+              style={[styles.tile,
+                  singleColumn && { flexBasis: 'auto' }, { backgroundColor: tone.bg }]}
             >
               <View style={styles.tileTop}>
                 <Avatar.Text
@@ -158,6 +161,7 @@ export function HomeScreen({ navigation }: Props) {
       </View>
 
       <Pressable
+        accessibilityRole="button"
         onPress={() => navigation.navigate('CheckFlow', { isPracticeMode: false })}
         style={({ pressed }) => [
           styles.cta,
@@ -203,7 +207,7 @@ export function HomeScreen({ navigation }: Props) {
         mode="outlined"
         icon="school-outline"
         onPress={() => navigation.navigate('PracticeMode')}
-        contentStyle={{ height: 52 }}
+        contentStyle={{ minHeight: 52 }}
         style={styles.practiceBtn}
       >
         Practice the Test

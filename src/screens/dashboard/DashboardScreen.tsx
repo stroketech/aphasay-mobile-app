@@ -2,7 +2,7 @@ import { EverydayPreview } from '../../practice/everyday/EverydayPreview';
 import { ListenPractice } from '../../practice/listen/ListenPractice';
 import { PracticeEntry } from '../../practice/PracticeEntry';
 import React, { useMemo } from 'react';
-import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -55,6 +55,8 @@ const QUICK_ACTIONS: QuickAction[] = [
 
 export function DashboardScreen() {
   const theme = useAppTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const singleColumn = width / fontScale < 360;
   const fabBottom = useFabBottomOffset();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
@@ -152,7 +154,7 @@ export function DashboardScreen() {
             />
           </View>
 
-          <View style={styles.heroSnapshotRow}>
+          <View style={[styles.heroSnapshotRow, singleColumn && { flexWrap: 'wrap' }]}>
             <View style={{ flex: 1 }}>
               <Text
                 variant="labelMedium"
@@ -194,8 +196,8 @@ export function DashboardScreen() {
               {lastFastFlagged
                 ? 'Signs observed'
                 : lastFastNormal
-                ? 'No signs'
-                : 'No FAST yet'}
+                ? 'No flag on last check'
+                : lastTriage ? 'Check incomplete' : 'No FAST yet'}
             </Chip>
           </View>
 
@@ -208,7 +210,7 @@ export function DashboardScreen() {
         <PracticeEntry />
 
         {/* Stat tiles */}
-        <View style={styles.statGrid}>
+        <View style={[styles.statGrid, singleColumn && { flexDirection: 'column' }]}>
           <View
             style={[
               styles.statCard,
@@ -292,10 +294,11 @@ export function DashboardScreen() {
         <Text variant="titleMedium" style={[styles.sectionLabel, { fontWeight: '700' }]}>
           Quick actions
         </Text>
-        <View style={styles.actionsGrid}>
+        <View style={[styles.actionsGrid, singleColumn && { flexDirection: 'column' }]}>
           {QUICK_ACTIONS.map((action) =>
             action.highlight ? (
               <Pressable
+                accessibilityRole="button"
                 key={action.key}
                 onPress={() => goToTab(action.tab, action.screen)}
                 style={({ pressed }) => [
@@ -339,10 +342,12 @@ export function DashboardScreen() {
               </Pressable>
             ) : (
               <Pressable
+                accessibilityRole="button"
                 key={action.key}
                 onPress={() => goToTab(action.tab, action.screen)}
                 style={({ pressed }) => [
                   styles.actionCard,
+                  singleColumn && { flexBasis: 'auto' },
                   { backgroundColor: theme.colors.surfaceVariant },
                   { transform: [{ scale: pressed ? 0.97 : 1 }] },
                 ]}
@@ -373,6 +378,7 @@ export function DashboardScreen() {
         {/* Calibration nudge */}
         {!isCalibrated && (
           <Pressable
+            accessibilityRole="button"
             onPress={() => goToTab('Selfi', 'Calibration')}
             style={({ pressed }) => [
               styles.nudge,
@@ -402,6 +408,7 @@ export function DashboardScreen() {
             </View>
             <IconButton
               icon="chevron-right"
+              accessible={false}
               iconColor={theme.colors.onTertiaryContainer}
               size={24}
             />
@@ -445,7 +452,7 @@ export function DashboardScreen() {
             {sessions.slice(0, 3).flatMap((session, i, arr) => [
               <List.Item
                 key={`item-${session.id}`}
-                title={session.reconstructedText || 'No reconstruction'}
+                title={session.reconstructedText || 'No suggested message'}
                 titleNumberOfLines={1}
                 titleStyle={{ fontWeight: '600' }}
                 description={`${formatTime(session.timestamp)} · ${formatConfidence(

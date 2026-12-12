@@ -7,7 +7,6 @@ import {
   Avatar,
   Button,
   List,
-  Banner,
 } from 'react-native-paper';
 import { useAppTheme, Spacing, CornerRadius } from '../../theme';
 import { EmergencyButton } from '../../components/buttons/EmergencyButton';
@@ -43,15 +42,7 @@ export function ResultScreen({ navigation, isPracticeMode }: ResultScreenProps) 
 
   const hasFlagged = results.some((r) => r.result?.outcome === CheckOutcome.Abnormal);
 
-  const handleCall911 = async () => {
-    try {
-      const loc = await requestCurrentLocation();
-      setLocation(loc);
-    } catch {
-      /* continue without location */
-    }
-    await callEmergencyServices();
-  };
+  const handleCall911 = () => callEmergencyServices();
 
   const handleShowScript = async () => {
     try {
@@ -69,27 +60,27 @@ export function ResultScreen({ navigation, isPracticeMode }: ResultScreenProps) 
     ? theme.custom.warning
     : hasFlagged
     ? theme.colors.error
-    : theme.custom.success;
+    : theme.colors.primary;
   const headerContainer = isPracticeMode
     ? theme.custom.warningContainer
     : hasFlagged
     ? theme.colors.errorContainer
-    : theme.custom.successContainer;
+    : theme.colors.primaryContainer;
   const headerOnContainer = isPracticeMode
     ? theme.custom.onWarningContainer
     : hasFlagged
     ? theme.colors.onErrorContainer
-    : theme.custom.onSuccessContainer;
+    : theme.colors.onPrimaryContainer;
   const headerIcon = isPracticeMode
     ? 'school-outline'
     : hasFlagged
     ? 'alert-octagon'
-    : 'check-circle';
+    : 'clipboard-text-outline';
   const headerTitle = isPracticeMode
     ? 'Practice Complete'
     : hasFlagged
-    ? 'Stroke Signs Observed'
-    : 'No Signs Observed';
+    ? 'Possible stroke signs'
+    : 'Check results';
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -103,10 +94,10 @@ export function ResultScreen({ navigation, isPracticeMode }: ResultScreenProps) 
               ? theme.colors.onError
               : isPracticeMode
               ? theme.custom.onWarning
-              : theme.custom.onSuccess
+              : theme.colors.onPrimary
           }
         />
-        <Text variant="headlineLarge" style={[styles.headerTitle, { color: headerOnContainer }]}>
+        <Text accessibilityRole="header" variant="headlineLarge" style={[styles.headerTitle, { color: headerOnContainer }]}>
           {headerTitle}
         </Text>
         {hasFlagged && !isPracticeMode && (
@@ -119,8 +110,30 @@ export function ResultScreen({ navigation, isPracticeMode }: ResultScreenProps) 
         )}
       </View>
 
+      {!isPracticeMode && (
+        <View style={styles.actions}>
+          {!hasFlagged && (
+            <Text variant="bodyLarge" style={{ marginBottom: Spacing.sm }}>
+              If you think someone is having a stroke, call 911 right away.
+            </Text>
+          )}
+          <EmergencyButton title="Call 911" onPress={handleCall911} />
+          {hasFlagged && (
+            <Button
+              mode="outlined"
+              icon="script-text-outline"
+              onPress={handleShowScript}
+              style={{ marginTop: Spacing.sm }}
+              contentStyle={{ minHeight: 52 }}
+            >
+              View dispatcher script
+            </Button>
+          )}
+        </View>
+      )}
+
       <Card mode="contained" style={{ marginTop: Spacing.lg }}>
-        {results.map((item, i) => {
+        {results.map((item) => {
           const status =
             item.result?.outcome === CheckOutcome.Abnormal
               ? 'alert'
@@ -137,28 +150,22 @@ export function ResultScreen({ navigation, isPracticeMode }: ResultScreenProps) 
             <List.Item
               key={item.label}
               title={item.label}
-              description={item.result?.details ?? 'Not completed'}
+              description={
+                item.result
+                  ? `${item.result.outcome === CheckOutcome.Inconclusive
+                      ? 'Inconclusive'
+                      : item.result.outcome === CheckOutcome.Abnormal
+                        ? 'Flagged'
+                        : 'No flag'} · ${item.result.details}`
+                  : 'Not completed'
+              }
+              descriptionNumberOfLines={0}
               left={(props) => <List.Icon {...props} icon={item.icon} />}
               right={(props) => <List.Icon {...props} icon={status} color={statusColor} />}
             />
           );
         })}
       </Card>
-
-      {!isPracticeMode && hasFlagged && (
-        <View style={styles.actions}>
-          <EmergencyButton title="Call 911" onPress={handleCall911} />
-          <Button
-            mode="outlined"
-            icon="script-text-outline"
-            onPress={handleShowScript}
-            style={{ marginTop: Spacing.sm }}
-            contentStyle={{ height: 52 }}
-          >
-            View Dispatcher Script
-          </Button>
-        </View>
-      )}
 
       {showScript && (
         <Card mode="contained" style={{ marginTop: Spacing.md }}>
@@ -174,23 +181,12 @@ export function ResultScreen({ navigation, isPracticeMode }: ResultScreenProps) 
         </Card>
       )}
 
-      {!hasFlagged && !isPracticeMode && (
-        <Banner
-          visible
-          icon="information"
-          style={{ marginTop: Spacing.md }}
-          actions={[{ label: 'Call 911 Anyway', onPress: handleCall911 }]}
-        >
-          No stroke signs were observed, but always trust your instincts. If something seems wrong, call 911.
-        </Banner>
-      )}
-
       <Button
         mode="contained"
         icon="check"
         onPress={() => navigation.popToTop()}
         style={{ marginTop: Spacing.xl }}
-        contentStyle={{ height: 52 }}
+        contentStyle={{ minHeight: 52 }}
       >
         Done
       </Button>

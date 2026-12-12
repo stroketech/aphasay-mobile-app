@@ -246,9 +246,6 @@ export function TalkScreen() {
         alignSelf: 'center',
       }}
     >
-      <Text style={{ color: colors.primary, fontSize: 15, letterSpacing: 2, fontWeight: '700' }}>
-        VOICE PRACTICE
-      </Text>
       <Text
         accessibilityRole="header"
         style={{

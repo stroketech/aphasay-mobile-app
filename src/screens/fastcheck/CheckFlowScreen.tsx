@@ -55,8 +55,8 @@ export function CheckFlowScreen({ navigation, route }: Props) {
       {renderStep()}
       {currentStep !== 'result' && (
         <View style={styles.cancelRow}>
-          <Button mode="text" onPress={() => navigation.goBack()}>
-            Cancel
+          <Button mode="text" contentStyle={{ minHeight: 48 }} onPress={() => navigation.goBack()}>
+            Exit check
           </Button>
         </View>
       )}

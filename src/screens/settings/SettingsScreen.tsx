@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, ScrollView, View, Pressable, Alert } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Text,
@@ -264,7 +265,7 @@ export function SettingsScreen() {
           style={{ backgroundColor: toneBg }}
           color={toneFg}
         />
-        <Text variant="titleMedium" style={{ fontWeight: '700' }}>
+        <Text accessibilityRole="header" variant="titleMedium" style={{ fontWeight: '700', flexShrink: 1 }}>
           {title}
         </Text>
       </View>
@@ -283,34 +284,45 @@ export function SettingsScreen() {
     description?: string;
     right?: React.ReactNode;
     onPress?: () => void;
-  }) => (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      style={({ pressed }) => [
-        styles.row,
-        { transform: [{ scale: pressed && onPress ? 0.99 : 1 }] },
-      ]}
-    >
-      <Avatar.Icon
-        icon={icon}
-        size={36}
-        style={{ backgroundColor: theme.colors.surfaceVariant }}
-        color={theme.colors.onSurfaceVariant}
-      />
-      <View style={{ flex: 1 }}>
-        <Text variant="titleSmall" style={{ fontWeight: '600' }}>
-          {title}
-        </Text>
-        {description ? (
-          <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-            {description}
+  }) => {
+    const contents = (
+      <>
+        <Avatar.Icon
+          icon={icon}
+          size={36}
+          style={{ backgroundColor: theme.colors.surfaceVariant }}
+          color={theme.colors.onSurfaceVariant}
+        />
+        <View style={{ flex: 1 }}>
+          <Text variant="titleSmall" style={{ fontWeight: '600' }}>
+            {title}
           </Text>
-        ) : null}
-      </View>
-      {right}
-    </Pressable>
-  );
+          {description ? (
+            <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+              {description}
+            </Text>
+          ) : null}
+        </View>
+        {onPress ? (
+          <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {right}
+          </View>
+        ) : right}
+      </>
+    );
+    if (!onPress) return <View style={styles.row}>{contents}</View>;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        accessibilityHint={description}
+        onPress={onPress}
+        style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
+      >
+        {contents}
+      </Pressable>
+    );
+  };
 
   // ─── Profile / hero ───────────────────────────────────────
 
@@ -350,7 +362,6 @@ export function SettingsScreen() {
             <Text
               variant="headlineSmall"
               style={{ color: theme.colors.onPrimaryContainer, fontWeight: '700' }}
-              numberOfLines={1}
             >
               {displayName}
             </Text>
@@ -358,8 +369,7 @@ export function SettingsScreen() {
               <Text
                 variant="bodySmall"
                 style={{ color: theme.colors.onPrimaryContainer, opacity: 0.75 }}
-                numberOfLines={1}
-              >
+                >
                 {currentUser.email}
               </Text>
             )}
@@ -373,7 +383,7 @@ export function SettingsScreen() {
             icon="account-edit-outline"
             title="Patient profile"
             description={profile ? 'Edit your profile and family' : 'Set up your profile'}
-            right={<IconButton icon="chevron-right" size={20} />}
+            right={<MaterialCommunityIcons accessible={false} name="chevron-right" size={22} color={theme.colors.onSurfaceVariant} />}
             onPress={goToProfileSetup}
           />
           {isAuthenticated ? (
@@ -381,7 +391,7 @@ export function SettingsScreen() {
               icon="logout"
               title="Sign out"
               description={currentUser?.email ?? undefined}
-              right={<IconButton icon="chevron-right" size={20} />}
+              right={<MaterialCommunityIcons accessible={false} name="chevron-right" size={22} color={theme.colors.onSurfaceVariant} />}
               onPress={handleSignOut}
             />
           ) : (
@@ -419,7 +429,7 @@ export function SettingsScreen() {
             icon="play-speed"
             title="Auto-speak high confidence"
             description="Read out reconstructions automatically when confidence is high"
-            right={<Switch value={autoSpeak} onValueChange={handleToggleAutoSpeak} />}
+            right={<Switch accessibilityLabel="Auto-speak high confidence" value={autoSpeak} onValueChange={handleToggleAutoSpeak} />}
           />
         </View>
 
@@ -430,13 +440,13 @@ export function SettingsScreen() {
             icon="weather-sunset"
             title="Comfort mode"
             description="Warmer tones, reduced blue light"
-            right={<Switch value={comfortMode} onValueChange={toggleComfortMode} />}
+            right={<Switch accessibilityLabel="Comfort mode" value={comfortMode} onValueChange={toggleComfortMode} />}
           />
           <Row
             icon="face-recognition"
             title="Selfie calibration"
             description="Recalibrate face baseline for exercises"
-            right={<IconButton icon="chevron-right" size={20} />}
+            right={<MaterialCommunityIcons accessible={false} name="chevron-right" size={22} color={theme.colors.onSurfaceVariant} />}
             onPress={goToSelfiCalibration}
           />
         </View>
@@ -639,14 +649,14 @@ export function SettingsScreen() {
             icon="history"
             title="Clear conversation history"
             description={`${sessions.length} session${sessions.length === 1 ? '' : 's'} stored`}
-            right={<IconButton icon="trash-can-outline" size={20} iconColor={theme.colors.error} />}
+            right={<MaterialCommunityIcons accessible={false} name="trash-can-outline" size={22} color={theme.colors.error} />}
             onPress={handleClearSessions}
           />
           <Row
             icon="account-remove-outline"
             title="Reset profile"
             description="Remove patient profile and family members"
-            right={<IconButton icon="trash-can-outline" size={20} iconColor={theme.colors.error} />}
+            right={<MaterialCommunityIcons accessible={false} name="trash-can-outline" size={22} color={theme.colors.error} />}
             onPress={handleClearProfile}
           />
         </View>

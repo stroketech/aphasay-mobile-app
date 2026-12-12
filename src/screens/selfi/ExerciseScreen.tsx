@@ -1,8 +1,8 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { View, ScrollView, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Text, Card, Button, Surface, ProgressBar, Chip } from 'react-native-paper';
+import { Text, Card, Button, Surface, ProgressBar } from 'react-native-paper';
 import { MediapipeCamera } from 'react-native-mediapipe';
 import { FastFaceOverlay } from '../../components/tracking';
 import { useFaceTracking } from '../../hooks/useFaceTracking';
@@ -161,149 +161,150 @@ export function ExerciseScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <View style={styles.header}>
-        <Text variant="titleLarge" style={{ color: theme.colors.primary }}>
-          {spec.label}
-        </Text>
-        <View style={styles.promptRow}>
-          <Chip
-            icon={spec.mode === 'audio' ? 'microphone' : 'face-recognition'}
-            style={{ backgroundColor: theme.colors.primaryContainer }}
-            textStyle={{ color: theme.colors.onPrimaryContainer, fontWeight: '600' }}
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.header}>
+          <Text accessibilityRole="header" variant="titleLarge" style={{ color: theme.colors.primary }}>
+            {spec.label}
+          </Text>
+          <View style={styles.promptRow}>
+            <Text variant="titleMedium"
+              style={{ color: theme.colors.onPrimaryContainer, backgroundColor: theme.colors.primaryContainer,
+                fontWeight: '600', textAlign: 'center', padding: Spacing.sm, borderRadius: CornerRadius.sm }}
+            >
+              {spec.prompt}
+            </Text>
+          </View>
+          <Text
+            variant="bodyMedium"
+            style={{
+              color: theme.colors.onSurfaceVariant,
+              marginTop: Spacing.xs,
+              textAlign: 'center',
+            }}
           >
-            {spec.prompt}
-          </Chip>
+            {isActive ? statusLabel : spec.cue}
+          </Text>
         </View>
-        <Text
-          variant="bodyMedium"
-          style={{
-            color: theme.colors.onSurfaceVariant,
-            marginTop: Spacing.xs,
-            textAlign: 'center',
-          }}
+
+        <View
+          style={[styles.cameraArea, { backgroundColor: theme.colors.surfaceVariant }]}
+          onLayout={handleCameraLayout}
         >
-          {isActive ? statusLabel : spec.cue}
-        </Text>
-      </View>
-
-      <View
-        style={[styles.cameraArea, { backgroundColor: theme.colors.surfaceVariant }]}
-        onLayout={handleCameraLayout}
-      >
-        <MediapipeCamera
-          style={StyleSheet.absoluteFillObject}
-          solution={detection}
-          activeCamera="front"
-        />
-        {isActive && isTracking && landmarks && frameDims && viewDims && (
-          <FastFaceOverlay
-            landmarks={landmarks}
-            viewWidth={viewDims.width}
-            viewHeight={viewDims.height}
-            frameWidth={frameDims.width}
-            frameHeight={frameDims.height}
-            asymmetry={asymmetry}
-            isFrontCamera
+          <MediapipeCamera
+            style={StyleSheet.absoluteFillObject}
+            solution={detection}
+            activeCamera="front"
           />
-        )}
-        {isActive && (
-          <Surface
-            elevation={3}
-            style={[
-              styles.scoreOverlay,
-              {
-                backgroundColor: inProgress
-                  ? theme.custom.success
-                  : theme.colors.primary,
-              },
-            ]}
-          >
-            <Text variant="displaySmall" style={{ color: theme.colors.onPrimary }}>
-              {displayScore}
-            </Text>
-            <Text variant="labelSmall" style={{ color: theme.colors.onPrimary }}>
-              {spec.mode === 'audio'
-                ? inProgress
-                  ? 'Heard'
-                  : 'Shape'
-                : inProgress
-                ? 'Holding'
-                : 'Smile'}
-            </Text>
-          </Surface>
-        )}
-        {/* Audio exercises show mic level. Visual exercises show symmetry. */}
-        {isActive && spec.mode === 'audio' && (
-          <View style={styles.levelBar}>
-            <ProgressBar
-              progress={speech.currentLevel}
-              color={inProgress ? theme.custom.success : theme.colors.primary}
-              style={styles.levelBarTrack}
+          {isActive && isTracking && landmarks && frameDims && viewDims && (
+            <FastFaceOverlay
+              landmarks={landmarks}
+              viewWidth={viewDims.width}
+              viewHeight={viewDims.height}
+              frameWidth={frameDims.width}
+              frameHeight={frameDims.height}
+              asymmetry={asymmetry}
+              isFrontCamera
             />
-            <View
+          )}
+          {isActive && (
+            <Surface
+              elevation={3}
               style={[
-                styles.thresholdMarker,
-                { left: '50%', backgroundColor: theme.colors.onSurface },
+                styles.scoreOverlay,
+                {
+                  backgroundColor: inProgress
+                    ? theme.custom.success
+                    : theme.colors.primary,
+                },
               ]}
-            />
-          </View>
-        )}
-        {isActive && spec.mode === 'visual' && (
-          <View style={styles.levelBar}>
-            <ProgressBar
-              progress={smileMeter}
-              color={inProgress ? theme.custom.success : theme.colors.primary}
-              style={styles.levelBarTrack}
-            />
-            {/* Engage at 35% — the engageThreshold of useVisualRepDetector. */}
-            <View
-              style={[
-                styles.thresholdMarker,
-                { left: '35%', backgroundColor: theme.colors.onSurface },
-              ]}
-            />
-          </View>
-        )}
-      </View>
+            >
+              <Text variant="displaySmall" style={{ color: theme.colors.onPrimary }}>
+                {displayScore}
+              </Text>
+              <Text variant="labelSmall" style={{ color: theme.colors.onPrimary }}>
+                {spec.mode === 'audio'
+                  ? inProgress
+                    ? 'Heard'
+                    : 'Shape'
+                  : inProgress
+                  ? 'Holding'
+                  : 'Smile'}
+              </Text>
+            </Surface>
+          )}
+          {/* Audio exercises show mic level. Visual exercises show symmetry. */}
+          {isActive && spec.mode === 'audio' && (
+            <View style={styles.levelBar}>
+              <ProgressBar
+                progress={speech.currentLevel}
+                color={inProgress ? theme.custom.success : theme.colors.primary}
+                style={styles.levelBarTrack}
+              />
+              <View
+                style={[
+                  styles.thresholdMarker,
+                  { left: '50%', backgroundColor: theme.colors.onSurface },
+                ]}
+              />
+            </View>
+          )}
+          {isActive && spec.mode === 'visual' && (
+            <View style={styles.levelBar}>
+              <ProgressBar
+                progress={smileMeter}
+                color={inProgress ? theme.custom.success : theme.colors.primary}
+                style={styles.levelBarTrack}
+              />
+              {/* Engage at 35% — the engageThreshold of useVisualRepDetector. */}
+              <View
+                style={[
+                  styles.thresholdMarker,
+                  { left: '35%', backgroundColor: theme.colors.onSurface },
+                ]}
+              />
+            </View>
+          )}
+        </View>
 
-      <View style={styles.statsBar}>
-        <Card mode="elevated" style={styles.stat}>
-          <Card.Content style={styles.statContent}>
-            <Text variant="displaySmall">{repCount}</Text>
-            <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-              Reps
-            </Text>
-          </Card.Content>
-        </Card>
-        <Card mode="elevated" style={styles.stat}>
-          <Card.Content style={styles.statContent}>
-            <Text variant="displaySmall">
-              {lastAccuracy != null ? `${Math.round(lastAccuracy * 100)}%` : '—'}
-            </Text>
-            <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-              Accuracy
-            </Text>
-          </Card.Content>
-        </Card>
-        <Card mode="elevated" style={styles.stat}>
-          <Card.Content style={styles.statContent}>
-            <Text variant="displaySmall">
-              {Math.round(trackingScores?.symmetryScore ?? 0)}
-            </Text>
-            <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-              Symmetry
-            </Text>
-          </Card.Content>
-        </Card>
-      </View>
+        <View style={styles.statsBar}>
+          <Card mode="elevated" style={styles.stat}>
+            <Card.Content style={styles.statContent}>
+              <Text variant="displaySmall">{repCount}</Text>
+              <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                Repetitions
+              </Text>
+            </Card.Content>
+          </Card>
+          <Card mode="elevated" style={styles.stat}>
+            <Card.Content style={styles.statContent}>
+              <Text variant="displaySmall">
+                {lastAccuracy != null ? `${Math.round(lastAccuracy * 100)}%` : '—'}
+              </Text>
+              <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                Accuracy
+              </Text>
+            </Card.Content>
+          </Card>
+          <Card mode="elevated" style={styles.stat}>
+            <Card.Content style={styles.statContent}>
+              <Text variant="displaySmall">
+                {Math.round(trackingScores?.symmetryScore ?? 0)}
+              </Text>
+              <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                Symmetry
+              </Text>
+            </Card.Content>
+          </Card>
+        </View>
 
+      </ScrollView>
       <View style={styles.actions}>
         {!isActive ? (
           <Button
             mode="contained"
             icon={spec.mode === 'audio' ? 'microphone' : 'play'}
             onPress={handleStart}
-            contentStyle={{ height: 52 }}
+            contentStyle={{ minHeight: 52 }}
           >
             Start Exercise
           </Button>
@@ -312,7 +313,7 @@ export function ExerciseScreen({ navigation, route }: Props) {
             mode="outlined"
             icon="check"
             onPress={handleFinish}
-            contentStyle={{ height: 52 }}
+            contentStyle={{ minHeight: 52 }}
           >
             Finish
           </Button>
@@ -324,10 +325,12 @@ export function ExerciseScreen({ navigation, route }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  scroll: { flexGrow: 1 },
   header: { alignItems: 'center', padding: Spacing.md },
   promptRow: { marginTop: Spacing.sm },
   cameraArea: {
     flex: 1,
+    minHeight: 180,
     margin: Spacing.md,
     borderRadius: CornerRadius.lg,
     overflow: 'hidden',
@@ -358,8 +361,8 @@ const styles = StyleSheet.create({
     height: 10,
     opacity: 0.7,
   },
-  statsBar: { flexDirection: 'row', gap: Spacing.sm, paddingHorizontal: Spacing.md },
-  stat: { flex: 1 },
+  statsBar: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, paddingHorizontal: Spacing.md },
+  stat: { flexGrow: 1, flexBasis: 112 },
   statContent: { alignItems: 'center', paddingVertical: Spacing.sm },
   actions: { padding: Spacing.md, paddingBottom: Spacing.lg },
 });

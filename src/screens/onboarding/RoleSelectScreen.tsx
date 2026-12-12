@@ -1,7 +1,8 @@
 import { PracticeEntry } from '../../practice/PracticeEntry';
+import { SetupPage } from './SetupPage';
 import React, { useState } from 'react';
-import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
-import { Text, Avatar, Button } from 'react-native-paper';
+import { View, StyleSheet, Pressable } from 'react-native';
+import { Text, Avatar } from 'react-native-paper';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAppTheme, Spacing, CornerRadius } from '../../theme';
 import { useAppStore } from '../../stores/useAppStore';
@@ -21,14 +22,14 @@ const OPTIONS: RoleOption[] = [
   {
     role: UserRole.Patient,
     icon: 'account-voice',
-    title: 'Patient',
-    description: 'I want support with speaking.',
+    title: 'For me',
+    description: 'I want help speaking.',
   },
   {
     role: UserRole.Caregiver,
     icon: 'account-heart',
-    title: 'Caregiver',
-    description: 'I help someone with aphasia. I want to set up the app for them.',
+    title: 'For someone else',
+    description: 'I am a caregiver.',
   },
 ];
 
@@ -44,28 +45,33 @@ export function RoleSelectScreen({ navigation }: Props) {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
+    <SetupPage
+      label="Continue"
+      onPress={handleContinue}
+      disabled={!selected}
+      onBack={navigation.goBack}
+    >
+      <View>
         <PracticeEntry guest />
-        <Text variant="headlineMedium" style={styles.title}>
-          Who's using AphaSay?
+        <Text accessibilityRole="header" variant="headlineMedium" style={styles.title}>
+          Who is this for?
         </Text>
         <Text
           variant="bodyLarge"
           style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}
         >
-          We'll tailor setup to your role.
+          Choose one.
         </Text>
 
-        <View style={styles.options}>
+        <View accessibilityRole="radiogroup" style={styles.options}>
           {OPTIONS.map((opt) => {
             const isSelected = selected === opt.role;
             return (
               <Pressable
                 key={opt.role}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: isSelected }}
                 accessibilityLabel={opt.title + '. ' + opt.description}
+                aria-checked={isSelected}
                 onPress={() => setSelected(opt.role)}
                 style={[
                   styles.card,
@@ -73,39 +79,30 @@ export function RoleSelectScreen({ navigation }: Props) {
                     backgroundColor: isSelected
                       ? theme.colors.primaryContainer
                       : theme.colors.surfaceVariant,
-                    borderColor: isSelected
-                      ? theme.colors.primary
-                      : 'transparent',
+                    borderColor: isSelected ? theme.colors.primary : 'transparent',
                   },
                 ]}
               >
                 <Avatar.Icon
-                  icon={opt.icon}
-                  size={56}
+                  accessible={false}
+                  icon={isSelected ? 'check' : opt.icon}
+                  size={44}
                   style={{
-                    backgroundColor: isSelected
-                      ? theme.colors.primary
-                      : theme.colors.surface,
+                    backgroundColor: isSelected ? theme.colors.primary : theme.colors.surface,
                   }}
-                  color={
-                    isSelected
-                      ? theme.colors.onPrimary
-                      : theme.colors.onSurfaceVariant
-                  }
+                  color={isSelected ? theme.colors.onPrimary : theme.colors.onSurfaceVariant}
                 />
                 <View style={styles.cardText}>
                   <Text
                     variant="titleLarge"
                     style={{
-                      color: isSelected
-                        ? theme.colors.onPrimaryContainer
-                        : theme.colors.onSurface,
+                      color: isSelected ? theme.colors.onPrimaryContainer : theme.colors.onSurface,
                     }}
                   >
                     {opt.title}
                   </Text>
                   <Text
-                    variant="bodyMedium"
+                    variant="bodyLarge"
                     style={{
                       color: isSelected
                         ? theme.colors.onPrimaryContainer
@@ -120,30 +117,12 @@ export function RoleSelectScreen({ navigation }: Props) {
             );
           })}
         </View>
-      </ScrollView>
-
-      <View style={styles.footer}>
-        <Button
-          mode="contained"
-          icon="arrow-right"
-          onPress={handleContinue}
-          disabled={!selected}
-          contentStyle={{ minHeight: 52, flexDirection: 'row-reverse' }}
-        >
-          Continue
-        </Button>
       </View>
-    </View>
+    </SetupPage>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: {
-    flexGrow: 1,
-    padding: Spacing.lg,
-    paddingTop: Spacing.xxl * 1.5,
-  },
   title: { textAlign: 'center' },
   subtitle: { textAlign: 'center', marginTop: Spacing.xs },
   options: { marginTop: Spacing.xxl, gap: Spacing.md },
@@ -156,8 +135,4 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   cardText: { flex: 1 },
-  footer: {
-    padding: Spacing.lg,
-    paddingBottom: Spacing.xxl,
-  },
 });

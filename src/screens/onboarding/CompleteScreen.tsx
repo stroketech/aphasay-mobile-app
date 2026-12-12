@@ -1,58 +1,30 @@
 import React from 'react';
-import { View, ScrollView, StyleSheet } from 'react-native';
-import { Text, Avatar, Button } from 'react-native-paper';
+import { View } from 'react-native';
+import { Text, Avatar } from 'react-native-paper';
 import { useAppTheme, Spacing } from '../../theme';
 import { useAppStore } from '../../stores/useAppStore';
+import { SetupPage } from './SetupPage';
+
 export function CompleteScreen() {
-  const theme = useAppTheme();
+  const { custom } = useAppTheme();
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
-
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
+    <SetupPage label="Open AphaSay" onPress={completeOnboarding}>
+      <View
+        style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.md }}
+      >
         <Avatar.Icon
+          accessible={false}
           icon="check-circle-outline"
-          size={140}
-          style={{ backgroundColor: theme.custom.successContainer }}
-          color={theme.custom.onSuccessContainer}
+          size={88}
+          style={{ backgroundColor: custom.successContainer }}
+          color={custom.onSuccessContainer}
         />
-        <Text variant="headlineLarge" style={styles.title}>
-          You're all set
+        <Text variant="headlineMedium" accessibilityRole="header">
+          Setup complete
         </Text>
-        <Text
-          variant="bodyLarge"
-          style={[styles.body, { color: theme.colors.onSurfaceVariant }]}
-        >
-          Open Speak and choose Quick Phrases to try a greeting.
-        </Text>
-      </ScrollView>
-
-      <View style={styles.footer}>
-        <Button
-          mode="contained"
-          icon="arrow-right"
-          onPress={completeOnboarding}
-          contentStyle={{ minHeight: 52, flexDirection: 'row-reverse' }}
-        >
-          Enter AphaSay
-        </Button>
+        <Text variant="bodyLarge">Tap Speak to start a conversation.</Text>
       </View>
-    </View>
+    </SetupPage>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: {
-    flexGrow: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.xl,
-  },
-  title: { marginTop: Spacing.xl, textAlign: 'center' },
-  body: { marginTop: Spacing.md, textAlign: 'center', lineHeight: 26 },
-  footer: {
-    padding: Spacing.lg,
-    paddingBottom: Spacing.xxl,
-  },
-});

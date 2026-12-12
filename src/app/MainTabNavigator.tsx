@@ -26,7 +26,7 @@ export function MainTabNavigator() {
         name="Dashboard"
         component={DashboardScreen}
         options={{
-          tabBarLabel: 'Dashboard',
+          tabBarLabel: 'Home',
           tabBarIcon: tabIcon('view-dashboard'),
         }}
       />

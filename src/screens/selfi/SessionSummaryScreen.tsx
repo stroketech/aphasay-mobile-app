@@ -35,7 +35,11 @@ export function SessionSummaryScreen({ navigation }: Props) {
           style={{ backgroundColor: theme.custom.successContainer }}
           color={theme.custom.success}
         />
-        <Text variant="headlineLarge" style={[styles.title, { color: theme.custom.success }]}>
+        <Text
+          accessibilityRole="header"
+          variant="headlineLarge"
+          style={[styles.title, { color: theme.custom.success }]}
+        >
           Session Complete
         </Text>
       </View>
@@ -46,8 +50,8 @@ export function SessionSummaryScreen({ navigation }: Props) {
             <Text variant="displaySmall" style={{ color: theme.colors.primary }}>
               {repCount}
             </Text>
-            <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-              Reps
+            <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>
+              Repetitions
             </Text>
           </Card.Content>
         </Card>
@@ -56,32 +60,19 @@ export function SessionSummaryScreen({ navigation }: Props) {
             <Text variant="displaySmall" style={{ color: theme.colors.primary }}>
               {Math.round(averageScore)}
             </Text>
-            <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-              Avg Score
+            <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>
+              Average jaw opening (pixels)
             </Text>
           </Card.Content>
         </Card>
       </View>
-
-      <Card mode="contained" style={{ marginTop: Spacing.lg }}>
-        <Card.Title
-          title="AI Coach Note"
-          left={(props) => <Avatar.Icon {...props} icon="lightbulb-on-outline" />}
-        />
-        <Card.Content>
-          <Text variant="bodyLarge" style={{ lineHeight: 24 }}>
-            Good session! Your jaw opening consistency is improving. Focus on maintaining
-            symmetry during the /a:/ sound — try to keep both sides of your mouth equally open.
-          </Text>
-        </Card.Content>
-      </Card>
 
       <Button
         mode="contained"
         icon="check"
         onPress={handleDone}
         style={{ marginTop: Spacing.xl }}
-        contentStyle={{ height: 52 }}
+        contentStyle={{ minHeight: 52 }}
       >
         Done
       </Button>
@@ -93,7 +84,7 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.md, paddingBottom: Spacing.xxl },
   header: { alignItems: 'center', paddingVertical: Spacing.xl },
   title: { marginTop: Spacing.md, textAlign: 'center' },
-  grid: { flexDirection: 'row', gap: Spacing.sm },
-  statCard: { flex: 1 },
+  grid: { gap: Spacing.sm },
+  statCard: { width: '100%' },
   statContent: { alignItems: 'center', paddingVertical: Spacing.sm },
 });

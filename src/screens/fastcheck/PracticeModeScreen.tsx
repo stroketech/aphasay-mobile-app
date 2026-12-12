@@ -28,7 +28,7 @@ export function PracticeModeScreen({ navigation }: Props) {
           style={{ backgroundColor: theme.custom.warningContainer }}
           color={theme.custom.onWarningContainer}
         />
-        <Text variant="headlineLarge" style={[styles.title, { color: theme.custom.warning }]}>
+        <Text accessibilityRole="header" variant="headlineLarge" style={[styles.title, { color: theme.custom.warning }]}>
           Practice Mode
         </Text>
         <Text
@@ -56,11 +56,11 @@ export function PracticeModeScreen({ navigation }: Props) {
         icon="play"
         onPress={() => navigation.replace('CheckFlow', { isPracticeMode: true })}
         style={{ marginTop: Spacing.xl }}
-        contentStyle={{ height: 52 }}
+        contentStyle={{ minHeight: 52 }}
       >
         Start Practice
       </Button>
-      <Button mode="text" onPress={() => navigation.goBack()} style={{ marginTop: Spacing.xs }}>
+      <Button mode="text" contentStyle={{ minHeight: 48 }} onPress={() => navigation.goBack()} style={{ marginTop: Spacing.xs }}>
         Cancel
       </Button>
     </ScrollView>

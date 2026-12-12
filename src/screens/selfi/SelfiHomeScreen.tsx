@@ -1,9 +1,9 @@
 import React from 'react';
-import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { View, StyleSheet, ScrollView, Pressable, useWindowDimensions } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Text, Avatar, Button, IconButton } from 'react-native-paper';
+import { Text, Avatar, Button } from 'react-native-paper';
 import { useAppTheme, Spacing } from '../../theme';
 import { useSelfiStore } from '../../stores/useSelfiStore';
 import { SelfiStackParamList } from '../../types/navigation';
@@ -16,6 +16,8 @@ const SHAPE_MEDIUM = 20;
 
 export function SelfiHomeScreen({ navigation }: Props) {
   const theme = useAppTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const singleColumn = width / fontScale < 320;
   const insets = useSafeAreaInsets();
   const isCalibrated = useSelfiStore((s) => s.isCalibrated);
   const sessionCount = useSelfiStore((s) => s.sessionCount);
@@ -92,35 +94,36 @@ export function SelfiHomeScreen({ navigation }: Props) {
             { backgroundColor: theme.custom.successContainer },
           ]}
         >
-          <Avatar.Icon
-            icon="check-circle"
-            size={48}
-            style={{ backgroundColor: theme.custom.success }}
-            color={theme.custom.onSuccess}
-          />
-          <View style={{ flex: 1 }}>
-            <Text
-              variant="titleMedium"
-              style={{ color: theme.custom.onSuccessContainer, fontWeight: '700' }}
-            >
-              Calibrated
-            </Text>
-            <Text
-              variant="bodySmall"
-              style={{ color: theme.custom.onSuccessContainer, opacity: 0.8 }}
-            >
-              {sessionCount} session{sessionCount === 1 ? '' : 's'} completed
-            </Text>
+          <View style={styles.statusRow}>
+            <Avatar.Icon
+              icon="check-circle"
+              size={48}
+              style={{ backgroundColor: theme.custom.success }}
+              color={theme.custom.onSuccess}
+            />
+            <View style={{ flex: 1 }}>
+              <Text
+                variant="titleMedium"
+                style={{ color: theme.custom.onSuccessContainer, fontWeight: '700' }}
+              >
+                Calibrated
+              </Text>
+              <Text
+                variant="bodySmall"
+                style={{ color: theme.custom.onSuccessContainer, opacity: 0.8 }}
+              >
+                {sessionCount} session{sessionCount === 1 ? '' : 's'} completed
+              </Text>
+            </View>
           </View>
-          <IconButton
-            icon="tune-vertical"
-            iconColor={theme.custom.onSuccessContainer}
-            onPress={() => navigation.navigate('Calibration')}
-            accessibilityLabel="Re-calibrate"
-          />
+          <Button mode="outlined" onPress={() => navigation.navigate('Calibration')}
+            contentStyle={{ minHeight: 48 }}>
+            Set up camera again
+          </Button>
         </View>
       ) : (
         <Pressable
+          accessibilityRole="button"
           onPress={() => navigation.navigate('Calibration')}
           style={({ pressed }) => [
             styles.calibCta,
@@ -166,19 +169,22 @@ export function SelfiHomeScreen({ navigation }: Props) {
       <Text variant="titleMedium" style={[styles.sectionLabel, { fontWeight: '700' }]}>
         Exercises
       </Text>
-      <View style={styles.grid}>
+      <View style={[styles.grid, singleColumn && { flexDirection: 'column' }]}>
         {EXERCISES.map((exercise) => {
           const tone = tonePalette(exercise.tone);
           const disabled = !isCalibrated;
           return (
             <Pressable
+              accessibilityRole="button"
               key={exercise.id}
               disabled={disabled}
+              accessibilityState={{ disabled }}
               onPress={() =>
                 navigation.navigate('Exercise', { exerciseType: exercise.id })
               }
               style={({ pressed }) => [
                 styles.tile,
+                  singleColumn && { flexBasis: 'auto' },
                 {
                   backgroundColor: tone.bg,
                   opacity: disabled ? 0.5 : 1,
@@ -213,17 +219,6 @@ export function SelfiHomeScreen({ navigation }: Props) {
         })}
       </View>
 
-      {isCalibrated && (
-        <Button
-          mode="outlined"
-          icon="tune-vertical"
-          onPress={() => navigation.navigate('Calibration')}
-          style={{ marginTop: Spacing.md, borderRadius: 999 }}
-          contentStyle={{ height: 48 }}
-        >
-          Re-calibrate
-        </Button>
-      )}
     </ScrollView>
   );
 }
@@ -240,9 +235,8 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
     alignItems: 'flex-start',
   },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   statusCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: Spacing.md,
     borderRadius: SHAPE_LARGE,
     padding: Spacing.md,
