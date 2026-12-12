@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_version": "1.0.0",
+  "source_version": "1.1.0",
   "locale": "en-US",
   "provenance": "Original fictional AphaSay review examples",
   "review": {
@@ -13,8 +13,12 @@
       "visuals",
       "audio",
       "answer alternatives",
-      "cues"
-    ]
+      "cues",
+      "example recordings",
+      "slower playback"
+    ],
+    "audio_provenance": "Draft FFmpeg Flite slt, 0.90 tempo, 22.05 kHz mono MP3. Verify rights and pronunciation before release.",
+    "rights_status": "pending"
   },
   "packs": [
     {
@@ -41,7 +45,9 @@
           "model_cue": "Tea",
           "audio_asset_id": "en-US.everyday.food.menu.v1",
           "audio_sha256": "022d474a2b459a3179027620c5dbe40832d06c2b606b994186b55ba72c9cbdcb",
-          "transcript_sha256": "f07da26a9eb323a3e71587a2f8eeaf61495be4940348e5740003ae0ddb203749"
+          "transcript_sha256": "f07da26a9eb323a3e71587a2f8eeaf61495be4940348e5740003ae0ddb203749",
+          "model_audio_asset_id": "en-US.example.017979e82990.v1",
+          "model_audio_sha256": "fc0b62da858b9490a8c9f0a40a71866ec286a0ed29ae1b05dfb7bc446a60d55b"
         },
         {
           "exercise_id": "everyday.food.order",
@@ -62,7 +68,9 @@
           "model_cue": "A sandwich, please.",
           "audio_asset_id": "en-US.everyday.food.order.v1",
           "audio_sha256": "fa531e201ee15237052ba46d93e0aa8bfbefab3ea8757cc2f71b367b0bed86e9",
-          "transcript_sha256": "f0cd62af6b6eb33556ff1ed702d5cfbcf607f694c0369fbe1681041f255d690f"
+          "transcript_sha256": "f0cd62af6b6eb33556ff1ed702d5cfbcf607f694c0369fbe1681041f255d690f",
+          "model_audio_asset_id": "en-US.example.411c09b8fc28.v1",
+          "model_audio_sha256": "0baaafd202f3f893da530aa4be583a6bb8336315fd37dc4d339dbc225c11006c"
         },
         {
           "exercise_id": "everyday.food.takeaway",
@@ -83,7 +91,9 @@
           "model_cue": "To go, please.",
           "audio_asset_id": "en-US.everyday.food.takeaway.v1",
           "audio_sha256": "179d89c3fccbb9fd80143310346b23d41fad50d6b89f1686ba22c747169f0437",
-          "transcript_sha256": "e6c0bf6ee97619a417a63f2e07bc966c5bd89810a43460406621feb0fab1ae80"
+          "transcript_sha256": "e6c0bf6ee97619a417a63f2e07bc966c5bd89810a43460406621feb0fab1ae80",
+          "model_audio_asset_id": "en-US.example.05403e6378ce.v1",
+          "model_audio_sha256": "a882970dd89d856b386bd97a6704afba49fdda520aa911902156378e1df1a19f"
         }
       ]
     },
@@ -111,7 +121,9 @@
           "model_cue": "Front desk",
           "audio_asset_id": "en-US.everyday.doctor.desk.v1",
           "audio_sha256": "0b8a9e06f44879c049e50bbd9574aab6aafa7b56a460cdc40b8329b3a397a2c8",
-          "transcript_sha256": "9b2a38614c41711a2f73090cde1a21bd4b225bd34c7645e12d42812195d52e0f"
+          "transcript_sha256": "9b2a38614c41711a2f73090cde1a21bd4b225bd34c7645e12d42812195d52e0f",
+          "model_audio_asset_id": "en-US.example.e6aa9b5b8581.v1",
+          "model_audio_sha256": "0582ccc9909047121cebfb3496f92ae129bdf5cac1581964bc034c234c78f3dd"
         },
         {
           "exercise_id": "everyday.doctor.repeat",
@@ -132,7 +144,9 @@
           "model_cue": "Please say that again.",
           "audio_asset_id": "en-US.everyday.doctor.repeat.v1",
           "audio_sha256": "27bcb2d8d0b23d50dc34de074b7d96e9f88345bd816bd3a49641c45be9a12439",
-          "transcript_sha256": "9faa347e8ae9969372c34387a8764b4e6d104b305b556c8c5a673c661e309127"
+          "transcript_sha256": "9faa347e8ae9969372c34387a8764b4e6d104b305b556c8c5a673c661e309127",
+          "model_audio_asset_id": "en-US.example.6f1a3ad3915c.v1",
+          "model_audio_sha256": "0535be34a552068b9d4d12d3daf3f86d935292eff68cd5ab5bcdfa9eedeceabf"
         },
         {
           "exercise_id": "everyday.doctor.note",
@@ -153,7 +167,9 @@
           "model_cue": "Please write the date down.",
           "audio_asset_id": "en-US.everyday.doctor.note.v1",
           "audio_sha256": "bfdf67f2065f49dc1eadb4c41ef010f5cf21076638a6b0357d92b237b5b91034",
-          "transcript_sha256": "30414cd2c795ae51c272cf21e1354327caef31997258f4005546852c45214966"
+          "transcript_sha256": "30414cd2c795ae51c272cf21e1354327caef31997258f4005546852c45214966",
+          "model_audio_asset_id": "en-US.example.354c6ba249a1.v1",
+          "model_audio_sha256": "6b39247c12fc8fffb53d74b2b7530e814c51ba882558f51c3f66ca5ef2a50ac1"
         }
       ]
     },
@@ -181,7 +197,9 @@
           "model_cue": "Aisle three",
           "audio_asset_id": "en-US.everyday.shop.aisle.v1",
           "audio_sha256": "a29af04f6045bf4f8c64602fbeacae60249d876032bbdd567b3a74aeb081e5a5",
-          "transcript_sha256": "567ce3576a01f2efc0cff86e6f281ddc8c9b90e2ebc293bd2f1f936fd2001650"
+          "transcript_sha256": "567ce3576a01f2efc0cff86e6f281ddc8c9b90e2ebc293bd2f1f936fd2001650",
+          "model_audio_asset_id": "en-US.example.3a50104707d6.v1",
+          "model_audio_sha256": "80dcd767b5f8db0199e47f9aabe8919d68da89cc73a6ba6c1cf030b4ea3dfa38"
         },
         {
           "exercise_id": "everyday.shop.size",
@@ -202,7 +220,9 @@
           "model_cue": "A larger size, please.",
           "audio_asset_id": "en-US.everyday.shop.size.v1",
           "audio_sha256": "f8a064c3a21201c53a059ed033564a50cf69a8a028c6088e1aa5da925ff5cb5b",
-          "transcript_sha256": "8161342b4d37ee042fd0bfaf1b89eaefe9db10a54f1aafae64acdf80a22ad3ed"
+          "transcript_sha256": "8161342b4d37ee042fd0bfaf1b89eaefe9db10a54f1aafae64acdf80a22ad3ed",
+          "model_audio_asset_id": "en-US.example.453bdd8a96c8.v1",
+          "model_audio_sha256": "2b9be4b2c29536217d5a9494cc302688e609faeed17ae4460f76284a11d15446"
         },
         {
           "exercise_id": "everyday.shop.receipt",
@@ -223,7 +243,9 @@
           "model_cue": "A receipt, please.",
           "audio_asset_id": "en-US.everyday.shop.receipt.v1",
           "audio_sha256": "e1bec2d6d6b8090cdc6368891f9b62c868a97a2e9e05b1be3e3ace3c8429a58b",
-          "transcript_sha256": "1e33eb1dd903e89a0043f482bec7fe5f100184913370c012ad6eb9ed7da74dcc"
+          "transcript_sha256": "1e33eb1dd903e89a0043f482bec7fe5f100184913370c012ad6eb9ed7da74dcc",
+          "model_audio_asset_id": "en-US.example.7f1471425ceb.v1",
+          "model_audio_sha256": "e99aeec7678df4b2a6723b0dfaea0fade498f6c6b790e0bec6c17abbf0346303"
         }
       ]
     },
@@ -251,7 +273,9 @@
           "model_cue": "At ten",
           "audio_asset_id": "en-US.everyday.travel.bus.v1",
           "audio_sha256": "ddcdc35bdaa3c0a2464fb248bad8ee97cb84cdd0eea35fa7801f5873de5ab2ce",
-          "transcript_sha256": "e063446fe606ded9bbd3e05261a50c14823f264426d130c960573f3f0dec2225"
+          "transcript_sha256": "e063446fe606ded9bbd3e05261a50c14823f264426d130c960573f3f0dec2225",
+          "model_audio_asset_id": "en-US.example.ef91e02fc42e.v1",
+          "model_audio_sha256": "d16c5e4896365a9f82185a9d6b0ccd1043c6d226c4445588cf415143dd85bec9"
         },
         {
           "exercise_id": "everyday.travel.station",
@@ -272,7 +296,9 @@
           "model_cue": "Six",
           "audio_asset_id": "en-US.everyday.travel.station.v1",
           "audio_sha256": "715b113309438e42664eefb0060678cfbc9488974aba3118ac24e9b57384ef9d",
-          "transcript_sha256": "06761d5583683cda07f83e7cfdb6545607564e00bb233d5ecd597cb6eadd6f2d"
+          "transcript_sha256": "06761d5583683cda07f83e7cfdb6545607564e00bb233d5ecd597cb6eadd6f2d",
+          "model_audio_asset_id": "en-US.example.58ea8edc90ea.v1",
+          "model_audio_sha256": "bc277bdb111a2822db048e291fada5d9849f3b848dd2484ff5ae1c441e6917c6"
         },
         {
           "exercise_id": "everyday.travel.stop",
@@ -293,7 +319,9 @@
           "model_cue": "Is this the museum stop?",
           "audio_asset_id": "en-US.everyday.travel.stop.v1",
           "audio_sha256": "892d1861a064952d87941e7859ef84bfe1b91c823cad1ac9e70516d303b7e371",
-          "transcript_sha256": "68ff3eaaa8ca262fd281d821ca8197303f70360fdf2ace703ae4da1cc9b01005"
+          "transcript_sha256": "68ff3eaaa8ca262fd281d821ca8197303f70360fdf2ace703ae4da1cc9b01005",
+          "model_audio_asset_id": "en-US.example.0e3b6a016330.v1",
+          "model_audio_sha256": "a153014f9cf3a605265fb4b5bfba78254d02490881d4e235079c0442f1d893b3"
         }
       ]
     },
@@ -321,7 +349,9 @@
           "model_cue": "I need a break.",
           "audio_asset_id": "en-US.everyday.needs.break.v1",
           "audio_sha256": "104aee2f0a02c6a775df184648107d25a32ea850a0fa4f30f435450b351976d3",
-          "transcript_sha256": "10418dc8d1f2f769c74e6ec8dfe81bf0083e6901c489b4c4dace3578e38ec087"
+          "transcript_sha256": "10418dc8d1f2f769c74e6ec8dfe81bf0083e6901c489b4c4dace3578e38ec087",
+          "model_audio_asset_id": "en-US.example.6d7edd32e0e1.v1",
+          "model_audio_sha256": "14461ab982f4f3d44f16d58664fef6afd9e8b1b9624cc72f33b5aa60c0cd34d9"
         },
         {
           "exercise_id": "everyday.needs.quiet",
@@ -342,7 +372,9 @@
           "model_cue": "Please turn it down.",
           "audio_asset_id": "en-US.everyday.needs.quiet.v1",
           "audio_sha256": "c39a317df707890782c77fc79ef509f3fa4f8b6ee1cee58f82df2ac89ccf313c",
-          "transcript_sha256": "ff99d2880c33b3ad1c1a7f54098bd7a4d7b8e6f2e1c1d696b6cd4c6875ca8bb7"
+          "transcript_sha256": "ff99d2880c33b3ad1c1a7f54098bd7a4d7b8e6f2e1c1d696b6cd4c6875ca8bb7",
+          "model_audio_asset_id": "en-US.example.f4aaf3ec0e31.v1",
+          "model_audio_sha256": "0a7055336367eecec328c269d4c7f5de92dbb425a416b81f7951cc786024e28a"
         },
         {
           "exercise_id": "everyday.needs.time",
@@ -363,7 +395,9 @@
           "model_cue": "Give me a moment, please.",
           "audio_asset_id": "en-US.everyday.needs.time.v1",
           "audio_sha256": "e2c9ea0bf23420abdeb1e4a9ef2228fb801112c1e22d9f40696d79ca27390b52",
-          "transcript_sha256": "408c218b098080f7cce5d724aacedafd1b245118a6a812647af5515e5aabc78b"
+          "transcript_sha256": "408c218b098080f7cce5d724aacedafd1b245118a6a812647af5515e5aabc78b",
+          "model_audio_asset_id": "en-US.example.e5da8778c5fc.v1",
+          "model_audio_sha256": "c9c46679b3e126855c2dfe7918e7e29bb80acb6da512bffaeb6c45d6f2414784"
         }
       ]
     },
@@ -391,7 +425,9 @@
           "model_cue": "Friday",
           "audio_asset_id": "en-US.everyday.family.visit.v1",
           "audio_sha256": "b9daff189a22febb795d3296a7cc09bfcea059e71375848c8037f9fe067dce54",
-          "transcript_sha256": "0ee340311ccf87e578efccbbbf34d49d6feef3f128972f4c2e27c127369c608e"
+          "transcript_sha256": "0ee340311ccf87e578efccbbbf34d49d6feef3f128972f4c2e27c127369c608e",
+          "model_audio_asset_id": "en-US.example.e21f3f372a46.v1",
+          "model_audio_sha256": "f1e9d4530471f3e596cfd074b0abb1127cdd0dec44f3c433ff02afe727e2276c"
         },
         {
           "exercise_id": "everyday.family.library",
@@ -412,7 +448,9 @@
           "model_cue": "At ten",
           "audio_asset_id": "en-US.everyday.family.library.v1",
           "audio_sha256": "b40d39b60ccadf1336ab03d08dd6c544b9a693899e9621931c94336b0cdb2f3a",
-          "transcript_sha256": "a8b317eb70553f21eff76f584bae18e7aa42b549d1d243a2306c9797b89707ca"
+          "transcript_sha256": "a8b317eb70553f21eff76f584bae18e7aa42b549d1d243a2306c9797b89707ca",
+          "model_audio_asset_id": "en-US.example.ef91e02fc42e.v1",
+          "model_audio_sha256": "d16c5e4896365a9f82185a9d6b0ccd1043c6d226c4445588cf415143dd85bec9"
         },
         {
           "exercise_id": "everyday.family.call",
@@ -433,7 +471,9 @@
           "model_cue": "Call after dinner, please.",
           "audio_asset_id": "en-US.everyday.family.call.v1",
           "audio_sha256": "6179a7bff4d9c226a383aa8ebf208f4034e181e72c70f94513b7dd99794444c6",
-          "transcript_sha256": "74b732de5daad846da232749fe92ef700f4526219a9dc154ecabc687832f7148"
+          "transcript_sha256": "74b732de5daad846da232749fe92ef700f4526219a9dc154ecabc687832f7148",
+          "model_audio_asset_id": "en-US.example.bcfbf4f11063.v1",
+          "model_audio_sha256": "a8d3696fb440da42bb9c223db8f63f1b3fcd979947f3c16ab3deb7b451dec88e"
         }
       ]
     }
