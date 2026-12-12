@@ -2,8 +2,7 @@ import { transcribeAudio } from './openaiTranscription';
 import { reconstructSpeech } from './openaiReconstruction';
 import { synthesizeSpeech } from './openaiTTS';
 import { synthesizeWithClonedVoice } from './elevenLabs';
-import { buildContext } from './contextInjection';
-import { ReconstructionResult, ConfidenceTier, PatientProfile, FamilyMember, ConversationSession } from '../../types/models';
+import { ReconstructionResult, ConfidenceTier } from '../../types/models';
 import { AIConstants } from '../../config/constants';
 import * as Speech from 'expo-speech';
 import { playFromArrayBuffer } from '../device/audioPlayback';
@@ -17,20 +16,12 @@ export interface PipelineResult {
 
 export async function processUtterance(
   audioUri: string,
-  profile: PatientProfile | null,
-  familyMembers: FamilyMember[],
-  recentSessions: ConversationSession[],
+  signal: AbortSignal,
 ): Promise<PipelineResult> {
-  // Step 1: Transcribe
-  const transcription = await transcribeAudio(audioUri);
+  const transcription = await transcribeAudio(audioUri, { purpose: 'talk', signal });
+  if (signal.aborted || !transcription) throw new Error('No transcript');
+  const reconstruction = await reconstructSpeech(transcription, signal);
 
-  // Step 2: Build context
-  const context = buildContext(profile, familyMembers, recentSessions);
-
-  // Step 3: Reconstruct
-  const reconstruction = await reconstructSpeech(transcription, context);
-
-  // Step 4: Determine confidence tier and action
   const confidenceTier = getConfidenceTier(reconstruction.confidence);
   const action = getConfidenceAction(confidenceTier);
 
