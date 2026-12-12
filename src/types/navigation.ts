@@ -1,5 +1,5 @@
 import { NavigatorScreenParams } from '@react-navigation/native';
-import { CheckResult, TriageSession, ConversationSession, QuickPhrase } from './models';
+import { CheckResult, TriageSession, ConversationSession } from './models';
 
 // ── Root Stack ──
 export type RootStackParamList = {
@@ -45,7 +45,6 @@ export type AphaSayStackParamList = {
   Talk: undefined;
   MultiOption: { alternatives: string[]; original: string };
   QuickPhrases: undefined;
-  QuickPhraseEditor: { phrase?: QuickPhrase };
   SessionHistory: undefined;
   SessionDetail: { session: ConversationSession };
   ProgressDashboard: undefined;
