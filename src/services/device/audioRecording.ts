@@ -1,3 +1,4 @@
+import { captureOwner } from '../../stores/useAuthStore';
 import {
   AudioModule,
   RecordingPresets,
@@ -32,6 +33,7 @@ export async function startRecording(
   onMetering?: MeteringCallback,
   onSilenceTimeout?: () => void,
 ): Promise<AudioRecorder> {
+  const current = captureOwner();
   await setAudioModeAsync({
     allowsRecording: true,
     playsInSilentMode: true,
@@ -43,6 +45,10 @@ export async function startRecording(
   });
 
   await rec.prepareToRecordAsync();
+  if (!current()) {
+    rec.release();
+    throw new Error('Account changed');
+  }
   rec.record();
   recorder = rec;
 
@@ -90,6 +96,7 @@ export async function stopRecording(): Promise<AudioRecordingResult | null> {
 
   if (!recorder) return null;
 
+  const current = captureOwner();
   const rec = recorder;
   recorder = null;
 
@@ -103,7 +110,7 @@ export async function stopRecording(): Promise<AudioRecordingResult | null> {
     });
 
     const uri = rec.uri;
-    if (!uri) return null;
+    if (!current() || !uri) return null;
 
     return {
       uri,

@@ -63,5 +63,6 @@ export type SelfiStackParamList = {
 
 // ── Settings Stack ──
 export type SettingsStackParamList = {
+  Identity: undefined;
   SettingsHome: undefined;
 };

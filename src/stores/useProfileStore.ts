@@ -1,3 +1,4 @@
+import { privateStore } from './privateStore';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { zustandMMKVStorage } from '../utils/mmkvStorage';
@@ -34,7 +35,7 @@ const defaultPreferences: CommunicationPreferences = {
   confidenceThreshold: 0.8,
 };
 
-export const useProfileStore = create<ProfileState>()(
+export const useProfileStore = privateStore<ProfileState>((namespace) => create<ProfileState>()(
   persist(
     (set) => ({
       profile: null,
@@ -94,8 +95,8 @@ export const useProfileStore = create<ProfileState>()(
       clearProfile: () => set({ profile: null, familyMembers: [] }),
     }),
     {
-      name: 'profile-store',
+      name: namespace + 'profile-store',
       storage: createJSONStorage(() => zustandMMKVStorage),
     },
   ),
-);
+));

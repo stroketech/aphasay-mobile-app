@@ -1,3 +1,4 @@
+import { captureOwner } from '../../stores/useAuthStore';
 import {
   createAudioPlayer,
   setAudioModeAsync,
@@ -11,13 +12,16 @@ let player: AudioPlayer | null = null;
  * Play audio from a URI and await completion.
  */
 export async function playFromURI(uri: string): Promise<void> {
+  const current = captureOwner();
   await stop();
+  if (!current()) return;
 
   await setAudioModeAsync({
     playsInSilentMode: true,
     allowsRecording: false,
   });
 
+  if (!current()) return;
   return new Promise<void>((resolve) => {
     const p = createAudioPlayer(uri);
     player = p;

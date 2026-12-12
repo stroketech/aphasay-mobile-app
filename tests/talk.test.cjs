@@ -128,6 +128,7 @@ test('online review sends only this clip and transcript, never reconstructs afte
   const calls = [];
   const controller = new AbortController();
   const { processUtterance } = load('ai/aiPipeline', {
+    '../../stores/useAuthStore': { captureOwner: () => () => true },
     './openaiTranscription': {
       transcribeAudio: async (...args) => {
         calls.push(args);
@@ -176,3 +177,27 @@ test('interruption is reported and a stopped player cannot finish the next repla
   take.erase();
   assert.deepEqual(events.slice(-5), ['play', 'remove', 'play', 'remove', 'delete']);
 });
+
+
+for (const change of ['transcription', 'reconstruction']) {
+  test('Talk discards a changed account during ' + change, async () => {
+    let current = true;
+    let reconstructed = 0;
+    const { processUtterance } = load('ai/aiPipeline', {
+      '../../stores/useAuthStore': { captureOwner: () => () => current },
+      './openaiTranscription': { transcribeAudio: async () => {
+        if (change === 'transcription') current = false;
+        return 'synthetic';
+      } },
+      './openaiReconstruction': { reconstructSpeech: async () => {
+        reconstructed++;
+        current = false;
+        return { confidence: 1 };
+      } },
+      '../../types/models': { ConfidenceTier: {} },
+      '../../config/constants': { AIConstants: {} },
+    });
+    await assert.rejects(processUtterance('fixture', new AbortController().signal), /cancelled/);
+    assert.equal(reconstructed, change === 'transcription' ? 0 : 1);
+  });
+}

@@ -1,3 +1,4 @@
+import { privateStore } from './privateStore';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { zustandMMKVStorage } from '../utils/mmkvStorage';
@@ -18,7 +19,7 @@ interface AppState {
   setComfortMode: (enabled: boolean) => void;
 }
 
-export const useAppStore = create<AppState>()(
+export const useAppStore = privateStore<AppState>((namespace) => create<AppState>()(
   persist(
     (set) => ({
       hasAcknowledgedDisclaimer: false,
@@ -35,8 +36,8 @@ export const useAppStore = create<AppState>()(
       setComfortMode: (enabled) => set({ isComfortModeEnabled: enabled }),
     }),
     {
-      name: 'app-store',
+      name: namespace + 'app-store',
       storage: createJSONStorage(() => zustandMMKVStorage),
     },
   ),
-);
+));

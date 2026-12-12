@@ -1,3 +1,4 @@
+import { privateStore } from './privateStore';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { zustandMMKVStorage } from '../utils/mmkvStorage';
@@ -10,7 +11,7 @@ interface SettingsState {
   clearEmergencyContact: () => void;
 }
 
-export const useSettingsStore = create<SettingsState>()(
+export const useSettingsStore = privateStore<SettingsState>((namespace) => create<SettingsState>()(
   persist(
     (set) => ({
       emergencyContact: null,
@@ -19,8 +20,8 @@ export const useSettingsStore = create<SettingsState>()(
       clearEmergencyContact: () => set({ emergencyContact: null }),
     }),
     {
-      name: 'settings-store',
+      name: namespace + 'settings-store',
       storage: createJSONStorage(() => zustandMMKVStorage),
     },
   ),
-);
+));

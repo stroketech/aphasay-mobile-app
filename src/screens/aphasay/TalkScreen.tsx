@@ -1,3 +1,4 @@
+import { captureOwner } from '../../stores/useAuthStore';
 import React, { useCallback, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -26,6 +27,8 @@ type Phase = keyof typeof titles;
 
 export function TalkScreen() {
   const { colors } = useAppTheme();
+  const sessionStore = useSessionStore.useApi();
+  const [ownsClip] = useState(() => captureOwner());
   const [phase, setPhase] = useState<Phase>('idle');
   const [seconds, setSeconds] = useState(0);
   const [notice, setNotice] = useState('');
@@ -94,9 +97,10 @@ export function TalkScreen() {
   );
 
   async function start() {
+    if (!ownsClip()) return;
     show('starting');
     const take = clip.current;
-    const cancelled = () => current.current !== 'starting' || clip.current !== take;
+    const cancelled = () => !ownsClip() || current.current !== 'starting' || clip.current !== take;
     try {
       const permission = await requestRecordingPermissionsAsync();
       if (cancelled()) return;
@@ -140,7 +144,7 @@ export function TalkScreen() {
     const mode = text ? 'speaking' : 'playing';
     show(mode);
     const active = () =>
-      sequence === playback.current && clip.current === take && current.current === mode;
+      ownsClip() && sequence === playback.current && clip.current === take && current.current === mode;
     const done = (failed: boolean) => {
       if (active()) stopListening(failed);
     };
@@ -155,18 +159,19 @@ export function TalkScreen() {
   }
 
   async function send() {
+    if (!ownsClip() || current.current !== 'consent' || !canSend || request.current) return;
     const controller = new AbortController();
     request.current = controller;
     show('sending');
     const timeout = setTimeout(() => controller.abort(), 60000);
     try {
       const response = await processUtterance(clip.current.uri, controller.signal);
-      if (request.current !== controller) return;
+      if (!ownsClip() || request.current !== controller) return;
       if (controller.signal.aborted) throw new Error();
       setResult(response);
       show('review', 'Check the words below before using them.');
     } catch {
-      if (request.current === controller)
+      if (ownsClip() && request.current === controller)
         show(
           'review',
           'No words available. Check your connection and API key. You can still listen.',
@@ -178,9 +183,9 @@ export function TalkScreen() {
   }
 
   function save() {
-    if (!result || saved) return;
+    if (!ownsClip() || !result || saved) return;
     const { transcription, reconstruction, confidenceTier } = result;
-    useSessionStore.getState().addSession({
+    sessionStore.getState().addSession({
       id: generateUUID(),
       timestamp: new Date().toISOString(),
       originalTranscription: transcription,

@@ -1,3 +1,4 @@
+import { privateStore } from './privateStore';
 import { create } from 'zustand';
 import {
   TriageSession,
@@ -30,7 +31,7 @@ function computeOverallResult(session: TriageSession): CheckOutcome {
   return CheckOutcome.Normal;
 }
 
-export const useTriageStore = create<TriageState>()((set, get) => ({
+export const useTriageStore = privateStore<TriageState>(() => create<TriageState>()((set, get) => ({
   currentSession: null,
   currentStep: 'intro',
   isPracticeMode: false,
@@ -86,4 +87,4 @@ export const useTriageStore = create<TriageState>()((set, get) => ({
       currentStep: 'intro',
       isPracticeMode: false,
     }),
-}));
+})));

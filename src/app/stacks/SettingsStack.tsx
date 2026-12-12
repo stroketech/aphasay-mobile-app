@@ -1,3 +1,5 @@
+import { LoginScreen } from '../../screens/auth/LoginScreen';
+import { identityEnabled } from '../../config/supabase';
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SettingsStackParamList } from '../../types/navigation';
@@ -14,6 +16,9 @@ export function SettingsStack() {
         component={SettingsScreen}
         options={{ title: 'Settings', headerShown: false }}
       />
+      {identityEnabled && (
+        <Stack.Screen name="Identity" component={LoginScreen} options={{ title: 'Account' }} />
+      )}
     </Stack.Navigator>
   );
 }

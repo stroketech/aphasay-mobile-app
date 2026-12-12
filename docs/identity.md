@@ -1,0 +1,28 @@
+# AphaSay identity review · issue #8
+
+## Baseline and integration
+
+AphaSay 28f29e060d25215b1a922b7f302d8d33d4889f83 had a disconnected LoginScreen with password and signup, a Settings placeholder promising sync, automatic session restore from AsyncStorage, a hardcoded Supabase client and an unused get-api-keys bridge. Profile, family, contacts, sessions with audio URIs, practice calibration/count and onboarding shared device-wide keys. Settings clears conversation records or resets the profile separately. No complete local export, media wipe or account deletion flow was found. Existing PRs #1 and #3 cover platform assets and a practice prototype.
+
+[HealStroke Expo baseline](https://github.com/stroketech/stroketech-superrepo/tree/1809d88ce6113dc55d32e83fef7d807c2696a7da/HealStroke/expo-healstroke) uses environment configuration and secure session handling in lib/supabase.ts. lib/auth.ts handles password, signup, recovery, Apple, Google and account exit. lib/viewing-context.ts distinguishes the signed-in owner and generation from a linked survivor. app/settings/privacy.tsx calls exportAccountData with a current-owner check. deleteAccount coordinates local cleanup. Neither operation manages AphaSay files. Recheck account exit and delayed responses against stroketech/stroketech-superrepo#1921 and stroketech/stroketech-superrepo#1974 before release.
+
+## Contract for the two apps
+
+- Settings → Account → Sign in → Identity uses an existing HealStroke email/password account. No token handoff, provider changes, registration, recovery or silent SSO. AphaSay never imports the HealStroke session. Only the configured project, verified user UUID and display email are consumed. Never match on email or trust client metadata, survivor selection, caregiver status or entitlements.
+- A fresh memory-only Supabase AuthClient verifies the password response via getUser. The auth store exposes no tokens. Verify on foreground and every minute while active. Expiry (at most one hour), rejected verification or offline verification returns to guest. Sign in again after connectivity returns. Local sign-out drops access immediately and requests local revocation. Offline revocation can fail and outstanding JWTs may remain valid until expiry. No promise of immediate detection of remote logout.
+- A fresh owner context remounts the navigator and binds each store to a fixed namespace. Old unprefixed data stays in shared guest mode. Anyone using the device in guest mode can see it. No record migration or guest merge. The enabled build attempts removal of the legacy session key without reading it. Account data remains on device across logout. Local key separation does not encrypt AsyncStorage or media. OS cache files may outlive history entries. Existing user-triggered voice features can send audio and context to external services. Identity does not authorize those services or fetch their keys.
+- For #2 and #7, use privateStore with a separate owner-prefixed practice key for locale, activity version, cue/replay counts and supported vs independent attempts. Keep these out of conversation records. No runtime interface, clinical content or HealStroke code changed. Any later transfer requires separate purpose-specific consent, preview, cancellation, revocation and deletion handling.
+
+## Review build only
+
+Default off. Use EXPO_PUBLIC_APHASAY_IDENTITY=true with EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY for the same approved test project as HealStroke. No production settings were checked or changed. Never include service keys. Removing the flag hides the route and preserves local records.
+
+Before enabling, require privacy, security and release review of the exact issuer, publishable key, session policy, MFA requirements and effective server permissions. A Supabase token may have broader rights than this client uses. Verify backend isolation including RLS with synthetic accounts or require a separate restricted broker. Resolve legacy guest visibility, encrypted storage, backup exclusions, export and deletion of retained media and account records. Require clinical safety review of account transitions interrupting FAST, emergency contacts or communication and practice before rollout. Test native interruption and app-switcher privacy. Do not activate if a transition could expose data or disrupt urgent use.
+
+## Evidence
+
+AphaSay 1.0.0, Debian 13, Node 24.24.0. Run `node --test tests/identity.test.cjs` and `node_modules/.bin/tsc --noEmit`. Ten tests passed and TypeScript passed. The repository manifest requests vision-camera ^5.0.9 but the lock has 4.7.3. For this check only, an isolated copy of the manifests used 4.7.3 with offline npm ci, legacy peer resolution and scripts disabled. No dependency changes are proposed.
+
+Tests exercise the real SDK with intercepted fetch, synthetic account clients and real Zustand stores with simulated storage and owner context. [Sign-in](sign-in.png) and [retry](retry.png) show LoginScreen rendered with React Native Web 0.21.2 and Paper at 390 × 844 in Chromium 143 on Linux with navigation and network stubbed. No native or live-provider verification.
+
+Native acceptance still required on iOS and Android. Start with guest history, sign in as A, finish onboarding, create a recording and practice, sign out during playback, sign in as B and check every tab and back navigation. Return to A and verify only A's history. Repeat during backgrounding, network loss, remote revocation, expired sessions, disabled accounts, cancelled sign-in and interrupted recording. Confirm HealStroke stays signed in, no prior voice plays, guest is clearly identified and device cleanup matches the reviewed retention policy.
