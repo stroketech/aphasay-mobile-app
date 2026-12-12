@@ -1,25 +1,52 @@
-# Communication board review
+# Communication board
 
-Open Speak → Communication board. The existing QuickPhrases route now shows eight offline categories. Choose a message to display it silently, then Speak, Stop, Clear or Favorite. Add phrase opens the editor inside the board so navigation state never carries custom text. Select a personal card to edit, move or delete it. Deletion requires confirmation.
+Follow-up to [#16](https://github.com/stroketech/aphasay-mobile-app/pull/16) • [100 changes grouped by task](changes.md)
+
+Open Speak → Communication board. Select a message to show it silently. Speak plays built-in English audio. Show large displays the words with fewer controls. Use Categories for the eight topics, Favorites, My cards or All. Search initially covers the current list. Options controls layout, contrast, pictures, shortcuts and speed for this visit.
+
+| Review area | Captures |
+|---|---|
+| Finding a card | [Needs](needs.png) · [Categories](topics.png) · [Search](search.png) |
+| Showing a card | [Pain](pain.png) · [Large display](show.png) |
+| Personalizing | [Editor](edit.png) · [Favorites](favorites.png) |
+| 320 px checks | [High contrast and text only](small.png) · [Enlarged controls](scale.png) |
 
 ## Privacy and scope
 
-- Board code uses Expo Speech directly. No recording, cloud synthesis API, analytics, conversation history, caregiver export, practice scoring or HealStroke runtime changes. Never gate communication on practice progress.
-- The OS speech engine controls networking. Install an offline English voice and test in airplane mode before using private phrases. Expo Speech cannot guarantee a local voice on every device. A card remains readable if speech fails.
-- Expo SecureStore holds a versioned snapshot per app account and local profile. Guests without a profile share the device guest board. Anyone using the same profile can see saved phrases. Signing out switches scope and does not erase the board. Personal text is limited to 120 characters and the serialized board to 2,000 bytes. Storage failures leave the bundled board usable.
-- This is an English communication aid. Emergency phrases speak words only. No calls, medication recommendations or symptom assessment.
+- The 51 bundled English phrases play packaged MP3s through Expo Audio. No fallback forwards them to another engine. Personal cards use Expo Speech only after a per-play prompt. The device engine may use a network service. Install and verify an offline English voice before using private phrases. Silent display remains available.
+- The board makes no recording, cloud synthesis API request, analytics entry, caregiver export or practice score. No changes to shared HealStroke contracts. Communication remains independent of practice.
+- Expo SecureStore holds one versioned snapshot per app account and local profile. Guests without a profile share the device guest board. Anyone using the same profile can see saved phrases. Signing out switches scope and does not erase the board. Personal text is limited to 120 UTF-16 code units. The serialized snapshot is capped at 2,000 bytes. Reads and writes are serialized in this runtime. A pre-write snapshot check guards against stale screens, without a cross-process transaction.
+- No dialing, diagnosis, medication advice or symptom assessment. The inherited US emergency number needs regional review.
 
-## Release gates
+## Verification
 
-1. Require speech-language pathologist and clinical review of phrasing, symbol comprehension, pain, food/drink, medication and emergency language. Verify regional suitability of the inherited US 911 phrase before distribution.
-2. On Android and iOS test airplane-mode cold launch, voice availability, silent mode, a real interruption, Stop, rapid changes, navigation blur, backgrounding and resume. Verify no delayed speech. Check engine network behavior.
-3. Test VoiceOver and TalkBack reading order, large fonts, small screens, keyboard, orientation, tab bar clearance and switch access. Review with AAC users.
-4. Check separate users and guests, persistence after restart, locked storage, full board and failed edits. Confirm no personal text appears in logs or outgoing requests.
+Run with Node 24 from the repository root.
 
-Run `node --test tests/board.test.mjs` on Node 24 and `npx tsc --noEmit` with installed dependencies.
+```sh
+npm ci --offline --ignore-scripts --no-audit
+node_modules/.bin/tsc --noEmit
+node --test tests/board*.test.mjs
+node scripts/board-audio.mjs
+EXPO_OFFLINE=1 node_modules/.bin/expo export --platform android --platform ios --max-workers 2 --output-dir ../board-export
+node scripts/board-audio.mjs --export=../board-export
+```
 
-## Visual checks
+An offline install needs a populated cache. The verifier uses FFmpeg, checks text, hashes, static imports, decoded duration, signal and peak, and optionally matches every clip in both export manifests. All 51 clips passed with 81.44 seconds of decoded audio. Only use `node scripts/board-audio.mjs --build` to deliberately regenerate the review samples. The generator uses FFmpeg and the Flite CMU US SLT synthetic voice on authored English text only.
 
-React Native Web, 390 × 844, board component only. Synthetic data and substitute speech, storage and focus adapters. Native verification remains pending.
+For native configuration checks, run the following in a disposable copy with dependencies installed. Prebuild creates native project files.
 
-[Needs](needs.png) · [Pain](pain.png) · [Favorites](favorites.png)
+```sh
+EXPO_OFFLINE=1 node_modules/.bin/expo prebuild --no-install --template ./node_modules/expo/template.tgz
+REQUIRE_NATIVE=1 node --test tests/*.test.mjs tests/*.test.cjs tests/pronunciation/*.test.mjs release/*.test.cjs
+```
+
+72 tests passed, including 22 board tests. Both iOS and Android JavaScript exports passed. Prebuild and export do not launch the app.
+
+The screenshots show the board component in React Native Web with synthetic personal data. Offline Chromium played all 51 files through the board controller and an HTML audio adapter. Browser network logging saw zero HTTP requests. Storage, navigation, safe areas and device TTS were substituted. Browser interaction checks covered keyboard entry, slow replay, Stop, consent and cancellation, speech failure, search, failed writes, retry, editing, ordering, reload, deletion, read recovery and responsive layout. At 320 px an additional stress test used 34 px button text, 42 px input text and 46 px headings. No horizontal overflow was found on the checked controls. This does not establish native Dynamic Type or screen reader behavior.
+
+## Before release
+
+1. Require SLP and medical review of all words, pictograms, synthetic pronunciation, emergency localization, pain, food, drink and medication wording. Validate the message-to-audio pairing by ear.
+2. In release builds on Android and iOS, cold start in airplane mode. Test a missing TTS voice, silent mode, headphones, calls, interruptions, Stop, rapid replay, backgrounding and blur. Check for delayed speech and network use by the OS voice engine.
+3. Verify VoiceOver, TalkBack, Switch Control, large system fonts, orientation, keyboard, safe areas and focus restoration with AAC users.
+4. Check real keychain storage, app restarts, account transitions, shared guests, locked storage, full board and failed edits. Confirm personal text stays out of logs.

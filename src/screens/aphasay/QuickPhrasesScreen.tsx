@@ -2,36 +2,45 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AppState,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import * as Speech from 'expo-speech';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
+import * as Speech from 'expo-speech';
+import { createAudioPlayer } from 'expo-audio';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useProfileStore } from '../../stores/useProfileStore';
 import { useAppStore } from '../../stores/useAppStore';
 import {
   Board,
   Card,
-  Group,
+  Filter,
   Phrase,
-  Status,
-  categories,
+  columns,
+  commitBoard,
   decode,
+  draftId,
   empty,
+  filters,
   ordered,
   player,
-  remove,
+  promote,
+  search,
   toggle,
   visible,
 } from './board';
+import { Button, Contrast, Heading, green, ink, marks, palette, s } from './BoardControls';
+import { BoardEditor } from './BoardEditor';
+import { clips } from './boardAudio/clips';
+import { clipPlayer } from './boardPlayback';
 
 export function QuickPhrasesScreen() {
   const user = useAuthStore((s) => s.currentUser?.id);
@@ -40,54 +49,8 @@ export function QuickPhrasesScreen() {
   const storageKey = 'board.v1.' + (user ?? 'guest') + '.' + (profile ?? 'local');
   return <CommunicationBoard key={storageKey} storageKey={storageKey} comfort={comfort} />;
 }
-
-const blue = '#1453A5';
-const ink = '#122E50';
-const colors: Record<Group, string> = {
-  Needs: '#DCF0FF',
-  Pain: '#FFE4DD',
-  Emotions: '#F4E6FF',
-  People: '#D7F5EA',
-  Places: '#E2ECFF',
-  Activities: '#FFF1CC',
-  Greetings: '#DAF4F8',
-  Emergency: '#FFDADB',
-};
-
-function Button({
-  label,
-  action,
-  selected,
-  disabled = false,
-  primary = false,
-  wide = false,
-}: {
-  label: string;
-  action: () => void;
-  selected?: boolean;
-  disabled?: boolean;
-  primary?: boolean;
-  wide?: boolean;
-}) {
-  const dark = primary || selected;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected, disabled }}
-      disabled={disabled}
-      onPress={action}
-      style={({ pressed }) => [
-        styles.button,
-        wide && { flexGrow: 1 },
-        dark && { backgroundColor: blue, borderColor: blue },
-        { opacity: disabled ? 0.5 : pressed ? 0.65 : 1 },
-      ]}
-    >
-      <Text style={[styles.label, { color: dark ? 'white' : ink }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
+type Panel = 'topics' | 'options' | 'card' | 'display' | 'editor';
+type AudioState = 'idle' | 'playing' | 'failed' | 'finished' | 'interrupted';
 export function CommunicationBoard({
   storageKey,
   comfort,
@@ -96,351 +59,645 @@ export function CommunicationBoard({
   comfort: boolean;
 }) {
   const [board, setBoard] = useState<Board>(empty);
-  const [group, setGroup] = useState<Group | 'Favorites'>('Needs');
-  const [selected, setSelected] = useState<Card>();
-  const [draft, setDraft] = useState<Phrase>();
-  const [confirm, setConfirm] = useState(false);
-  const [error, setError] = useState('');
-  const [ready, setReady] = useState(false);
+  const [filter, setFilter] = useState<Filter>('Needs');
+  const [query, setQuery] = useState('');
+  const [finding, find] = useState(false);
+  const [panel, open] = useState<Panel>();
+  const [selected, select] = useState<Card>();
+  const [draft, edit] = useState<Phrase>();
+  const [error, warn] = useState('');
+  const [notice, inform] = useState('');
+  const [load, setLoad] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [retry, reload] = useState(0);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
-  const [status, setStatus] = useState<Status>('idle');
-  const voice = useMemo(() => player(Speech, setStatus), []);
-  const { width, fontScale, height } = useWindowDimensions();
-  const scroll = useRef<ScrollView>(null);
-  const sticky = height / fontScale > 600 && (selected?.text.length ?? 0) < 60;
-  const columns = width / fontScale < 350 ? 1 : width / fontScale >= 650 ? 3 : 2;
-  const bg = comfort ? '#FBF7EC' : '#F5F8FC';
+  const [large, enlarge] = useState(false);
+  const [simple, simplify] = useState(false);
+  const [contrast, setContrast] = useState(false);
+  const [slow, slower] = useState(false);
+  const [symbols, pictures] = useState(true);
+  const [consent, request] = useState(false);
+  const [audio, report] = useState<AudioState>('idle');
+  const [focus, highlight] = useState('');
+  const device = useMemo(() => player(Speech, report), []);
+  const local = useMemo(
+    () => clipPlayer((id) => createAudioPlayer(id, { updateInterval: 100 }), report),
+    [],
+  );
+  const stop = useCallback(() => {
+    device.stop();
+    local.stop();
+    report('idle');
+    request(false);
+  }, [local, device]);
+  const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
+  const grid = columns(width - insets.left - insets.right, fontScale, large);
+  const size = Math.floor(
+    (Math.min(width, 960) - insets.left - insets.right - 32 - 9 * (grid - 1)) / grid,
+  );
+  const bg = contrast ? '#FFFFFF' : comfort ? '#FBF7EC' : '#F3F7F8';
+  const list = useRef<ScrollView>(null);
+  const modal = useRef<ScrollView>(null);
+  const ready = load === 'ready';
+  const playing = audio === 'playing';
+  const personal = !!selected && !selected.symbol;
   const starred = !!selected && board.stars.includes(selected.id);
-  const cards = visible(board, group);
-
+  const cards = search(board, filter, query);
+  const read = useCallback(() => SecureStore.getItemAsync(storageKey), [storageKey]);
   useEffect(() => {
     let live = true;
-    ordered(() => SecureStore.getItemAsync(storageKey))
+    setLoad('loading');
+    ordered(read)
       .then(decode)
       .then((value) => {
         if (live) {
           setBoard(value);
-          setReady(true);
+          setLoad('ready');
+          warn('');
         }
       })
       .catch(() => {
-        if (live) setError('Saved phrases unavailable. Reopen the board to try again.');
+        if (live) setLoad('error');
       });
     return () => {
       live = false;
     };
-  }, [storageKey]);
+  }, [read, retry]);
   useFocusEffect(
     useCallback(() => {
       const sub = AppState.addEventListener('change', (state) => {
-        if (state !== 'active') voice.stop();
+        if (state !== 'active') stop();
       });
       return () => {
         sub.remove();
-        voice.stop();
+        stop();
       };
-    }, [voice]),
+    }, [stop]),
   );
-
-  async function save(next: Board, done: () => void) {
-    if (!ready || busy.current) return;
-    const raw = JSON.stringify(next);
-    // Keep a single atomic value below older Keychain payload limits.
-    if (encodeURIComponent(raw).replace(/%../g, 'x').length > 2000) {
-      setError('Board full. Shorten a phrase or remove an item first.');
+  useEffect(() => {
+    modal.current?.scrollTo({ y: 0, animated: false });
+  }, [panel]);
+  function show(next?: Panel) {
+    stop();
+    warn('');
+    inform('');
+    open(next);
+  }
+  function close() {
+    if (busy.current) return;
+    if (panel === 'editor') {
+      editorBack.current?.();
       return;
     }
+    if (panel === 'display') {
+      show('card');
+      return;
+    }
+    show();
+    select(undefined);
+  }
+  const editorBack = useRef<(() => void) | undefined>(undefined);
+  function choose(next: Filter) {
+    setFilter(next);
+    find(false);
+    setQuery('');
+    select(undefined);
+    show();
+    list.current?.scrollTo({ y: 0, animated: false });
+  }
+  async function save(next: Board, done: () => void) {
+    if (!ready || busy.current) return;
     busy.current = true;
     setSaving(true);
-    setError('');
+    warn('');
+    inform('');
     try {
-      await ordered(() =>
-        SecureStore.setItemAsync(storageKey, raw, {
-          keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-        }),
+      await commitBoard(
+        read,
+        (raw) =>
+          SecureStore.setItemAsync(storageKey, raw, {
+            keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+          }),
+        board,
+        next,
       );
       setBoard(next);
       done();
-    } catch {
-      setError('Could not save on this device. Try again.');
+    } catch (e) {
+      const code = e instanceof Error ? e.message : '';
+      warn(
+        code === 'full'
+          ? 'Board full. Remove an item first.'
+          : code === 'stale'
+            ? 'The board changed. Reopen it before editing.'
+            : 'Save failed. Your changes are still here. Try again.',
+      );
     } finally {
       busy.current = false;
       setSaving(false);
     }
   }
-  function edit(phrase: Phrase) {
-    voice.stop();
-    setConfirm(false);
-    setError('');
-    setDraft(phrase);
+  function startEdit(card?: Phrase) {
+    const group =
+      filter === 'My cards' || filter === 'Favorites' || filter === 'All' ? 'Needs' : filter;
+    edit(card ?? { group, text: '', id: draftId(board) });
+    show('editor');
   }
-  const warning = error ? (
-    <Text accessibilityRole="alert" style={styles.error}>
+  function speak() {
+    if (!selected) return;
+    if (playing) {
+      stop();
+      return;
+    }
+    if (personal) {
+      request(true);
+      return;
+    }
+    local.play(clips[selected.id], slow);
+  }
+  const status = error ? (
+    <Text style={s.error} accessibilityRole="alert">
       {error}
     </Text>
+  ) : notice ? (
+    <Text style={s.note} accessibilityLiveRegion="polite">
+      {notice}
+    </Text>
   ) : null;
-  if (draft) {
-    const existing = board.custom.some((p) => p.id === draft.id);
-    const phrase = { ...draft, text: draft.text.trim() };
-    return (
-      <KeyboardAvoidingView
-        style={{ flex: 1, backgroundColor: bg }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <Text accessibilityRole="header" style={styles.title}>
-            {existing ? 'Edit phrase' : 'Add a phrase'}
-          </Text>
-          <Text style={styles.note}>
-            Saved on this device. Anyone using this profile can see it.
-          </Text>
-          <TextInput
-            accessibilityLabel="Phrase"
-            style={styles.input}
-            value={draft.text}
-            onChangeText={(text) => setDraft({ ...draft, text })}
-            multiline
-            maxLength={120}
-            editable={!saving}
-            placeholder="Type a short message"
-            placeholderTextColor="#52657A"
-          />
-          <Text style={styles.label}>Choose a category</Text>
-          <View style={styles.row}>
-            {categories.map((g) => (
-              <Button
-                key={g}
-                label={g}
-                disabled={saving}
-                selected={g === draft.group}
-                action={() => setDraft({ ...draft, group: g })}
-              />
-            ))}
-          </View>
-          {warning}
-          <View style={styles.row}>
-            <Button
-              wide
-              label="Cancel"
-              disabled={saving}
-              action={() => {
-                setDraft(undefined);
-                setError('');
-              }}
-            />
-            <Button
-              wide
-              primary
-              label="Save phrase"
-              disabled={saving || !phrase.text}
-              action={() => {
-                const custom = existing
-                  ? board.custom.map((p) => (p.id === phrase.id ? phrase : p))
-                  : [phrase, ...board.custom];
-                void save({ ...board, custom }, () => {
-                  setDraft(undefined);
-                  setGroup(phrase.group);
-                  setSelected(phrase);
-                });
-              }}
-            />
-          </View>
-          {existing && (
-            <Button
-              label={confirm ? 'Confirm delete' : 'Delete phrase'}
-              disabled={saving}
-              action={() => {
-                if (!confirm) {
-                  setConfirm(true);
-                  return;
-                }
-                void save(remove(board, draft.id), () => {
-                  setDraft(undefined);
-                  setSelected(undefined);
-                });
-              }}
-            />
-          )}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    );
-  }
-  const playing = status === 'playing';
-  const panel = (
-    <View style={styles.panel}>
-      <Text style={styles.title}>{selected?.text ?? 'Choose a message'}</Text>
-      {selected ? (
-        <View style={styles.row}>
-          <Button
-            wide
-            primary
-            label={playing ? 'Stop' : 'Speak'}
-            action={() => (playing ? voice.stop() : void voice.play(selected.text))}
-          />
-          <Button
-            wide
-            label={starred ? '★ Saved' : '☆ Favorite'}
-            selected={starred}
-            disabled={!ready || saving}
-            action={() => void save(toggle(board, selected.id), () => {})}
-          />
-          {!selected.symbol && (
-            <Button label="Edit" disabled={saving} action={() => edit(selected)} />
-          )}
-          <Button
-            label="Clear"
-            action={() => {
-              voice.stop();
-              setSelected(undefined);
-            }}
-          />
-        </View>
-      ) : (
-        <Text style={styles.note}>
-          Tap a card to show it here. Tap Speak to use your device voice.
-        </Text>
-      )}
-      {selected && status === 'failed' && (
-        <Text accessibilityRole="alert" style={styles.error}>
-          Speech unavailable. Show this message or check your English voice.
-        </Text>
-      )}
-    </View>
-  );
+  const padded = {
+    paddingBottom: insets.bottom + 24,
+    paddingLeft: 16 + insets.left,
+    paddingRight: 16 + insets.right,
+  };
+  const customVisible = filter === 'My cards' || filter === 'Favorites';
+  const shortcuts: Filter[] = simple
+    ? ['Needs', 'Favorites', 'Emergency']
+    : ['Needs', 'Pain', 'Favorites', 'Emergency'];
   return (
-    <View style={{ flex: 1, backgroundColor: bg }}>
-      <ScrollView
-        ref={scroll}
-        contentContainerStyle={styles.content}
-        stickyHeaderIndices={sticky ? [0] : undefined}
-      >
-        <View style={{ backgroundColor: bg, paddingVertical: 6 }}>{panel}</View>
-        {warning}
-        <View style={styles.row}>
-          {(['Favorites', ...categories] as const).map((g) => (
+    <Contrast.Provider value={contrast}>
+      <View style={{ flex: 1, backgroundColor: bg }}>
+        <ScrollView
+          accessibilityElementsHidden={!!panel}
+          importantForAccessibility={panel ? 'no-hide-descendants' : 'auto'}
+          ref={list}
+          contentContainerStyle={[s.page, padded]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
+          <View style={s.row}>
+            <Button label="Categories" spoken="All categories" onPress={() => show('topics')} />
             <Button
-              key={g}
-              wide
-              label={g === 'Favorites' ? '★ Favorites' : g}
-              selected={g === group}
-              action={() => {
-                voice.stop();
-                setStatus('idle');
-                setSelected(undefined);
-                setGroup(g);
+              label={finding ? 'Close search' : 'Search'}
+              onPress={() => {
+                find(!finding);
+                setQuery('');
               }}
             />
-          ))}
-        </View>
-        <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'center' }]}>
-          <Text accessibilityRole="header" style={styles.title}>
-            {group}
-          </Text>
-          <Button
-            label="+ Add phrase"
-            disabled={!ready || saving}
-            action={() =>
-              edit({
-                id: 'u' + Date.now(),
-                text: '',
-                group: group === 'Favorites' ? 'Needs' : group,
-              })
-            }
-          />
-        </View>
-        {group === 'Emergency' && (
-          <Text style={styles.error}>Speak only reads the words. It does not call for help.</Text>
-        )}
-        {!cards.length && (
-          <Text style={styles.note}>
-            Choose a card in another category and tap ☆ Favorite to keep it here.
-          </Text>
-        )}
-        <View style={styles.row}>
-          {cards.map((card) => (
-            <Pressable
-              key={card.id}
-              accessibilityRole="button"
-              accessibilityLabel={card.text}
-              accessibilityState={{ selected: selected?.id === card.id }}
-              onPress={() => {
-                voice.stop();
-                setStatus('idle');
-                setSelected(card);
-                if (!sticky || card.text.length >= 60)
-                  scroll.current?.scrollTo({ y: 0, animated: false });
-              }}
-              style={({ pressed }) => [
-                styles.tile,
-                {
-                  width: columns === 1 ? '100%' : columns === 2 ? '48%' : '31%',
-                  backgroundColor: colors[card.group],
-                  borderColor: selected?.id === card.id ? blue : 'transparent',
-                  opacity: pressed ? 0.65 : 1,
-                },
-              ]}
+            <Button label="Options" onPress={() => show('options')} />
+          </View>
+          {finding ? (
+            <View style={s.box}>
+              <Text style={s.label}>Search {filter === 'All' ? 'all cards' : filter}</Text>
+              <TextInput
+                accessibilityLabel="Search phrases"
+                autoFocus
+                placeholder="Enter a word"
+                autoCorrect={false}
+                spellCheck={false}
+                autoComplete="off"
+                placeholderTextColor="#475D6C"
+                style={s.input}
+                value={query}
+                onChangeText={setQuery}
+                returnKeyType="search"
+                maxLength={120}
+              />
+              <View style={s.row}>
+                <Button
+                  label="All cards"
+                  selected={filter === 'All'}
+                  onPress={() => setFilter('All')}
+                />
+                <Button label="Clear search" disabled={!query} onPress={() => setQuery('')} />
+              </View>
+            </View>
+          ) : (
+            <View style={s.row}>
+              {shortcuts.map((g) => (
+                <Button
+                  key={g}
+                  label={g}
+                  danger={g === 'Emergency'}
+                  selected={filter === g}
+                  onPress={() => choose(g)}
+                />
+              ))}
+            </View>
+          )}
+          {load === 'error' ? (
+            <View style={s.box}>
+              <Text style={s.error} accessibilityRole="alert">
+                Saved cards are unavailable. Built-in cards still work.
+              </Text>
+              <Button label="Retry loading" onPress={() => reload((v) => v + 1)} />
+            </View>
+          ) : load === 'loading' ? (
+            <Text style={s.note}>Opening saved cards…</Text>
+          ) : null}
+          {!panel && status}
+          <View style={[s.row, { alignItems: 'center', justifyContent: 'space-between' }]}>
+            <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={s.title}>
+              {filter} · {cards.length}
+            </Text>
+            <Button
+              label="+ New card"
+              spoken="Add a card"
+              wide={false}
+              disabled={!ready}
+              onPress={() => startEdit()}
+            />
+          </View>
+          {filter === 'Emergency' ? (
+            <Text style={s.error}>These cards only speak. They do not make calls.</Text>
+          ) : (
+            !simple && <Text style={s.note}>Tap a card to show it. Choose Speak for sound.</Text>
+          )}
+          {cards.length === 0 ? (
+            <View style={s.box}>
+              <Text style={s.label} accessibilityLiveRegion="polite">
+                {query
+                  ? 'No matching cards'
+                  : filter === 'Favorites'
+                    ? 'No favorites yet'
+                    : 'No personal cards yet'}
+              </Text>
+              <Text style={s.note}>
+                {query
+                  ? 'Try fewer words or search all cards.'
+                  : filter === 'Favorites'
+                    ? 'Open any card and choose Add to favorites.'
+                    : 'Choose New card to save your own words.'}
+              </Text>
+              <Button label="Browse all cards" onPress={() => choose('All')} />
+            </View>
+          ) : null}
+          <View style={s.row}>
+            {cards.map((card) => {
+              const favorite = board.stars.includes(card.id);
+              return (
+                <Pressable
+                  key={card.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={[
+                    card.text,
+                    customVisible || filter === 'All' ? card.group : '',
+                    favorite ? 'Favorite' : '',
+                    !card.symbol ? 'Personal card' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                  accessibilityHint="Shows this message without playing audio"
+                  onFocus={() => highlight(card.id)}
+                  onBlur={() => highlight('')}
+                  onPress={() => {
+                    select(card);
+                    show('card');
+                  }}
+                  style={({ pressed }) => [
+                    s.tile,
+                    {
+                      width: size,
+                      maxWidth: '100%',
+                      minHeight: large ? 148 : 124,
+                      backgroundColor: contrast ? 'white' : palette[card.group],
+                      borderColor: focus === card.id ? green : contrast ? 'black' : '#A3BDBB',
+                      borderWidth: focus === card.id ? 4 : 2,
+                    },
+                    pressed && s.pressed,
+                  ]}
+                >
+                  {symbols && (
+                    <Text accessible={false} style={{ fontSize: large ? 43 : 32 }}>
+                      {card.symbol ?? card.icon ?? '💬'}
+                    </Text>
+                  )}
+                  <Text
+                    style={[
+                      s.cardText,
+                      { fontSize: large ? 26 : 20, color: contrast ? 'black' : ink },
+                    ]}
+                  >
+                    {card.text}
+                  </Text>
+                  {(favorite || customVisible || filter === 'All') && (
+                    <Text style={s.badge}>
+                      {favorite ? '★ ' : ''}
+                      {card.group}
+                    </Text>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+          {cards.length > 6 && (
+            <Button
+              label="Back to top"
+              onPress={() => list.current?.scrollTo({ y: 0, animated: false })}
+            />
+          )}
+          <Button label="Choose another category" onPress={() => show('topics')} />
+        </ScrollView>
+        {panel && (
+          <Modal visible animationType="none" onRequestClose={close}>
+            <KeyboardAvoidingView
+              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+              style={{ flex: 1, backgroundColor: bg }}
+              accessibilityViewIsModal
+              onAccessibilityEscape={close}
             >
-              <Text style={{ fontSize: 32 }}>{card.symbol ?? '💬'}</Text>
-              <Text style={styles.phrase}>{card.text}</Text>
-              {board.stars.includes(card.id) && <Text style={styles.star}>★</Text>}
-            </Pressable>
-          ))}
-        </View>
-        <Text style={styles.note}>
-          Speak uses your device’s English speech engine. For offline use, install an offline
-          English voice. Your device may use a network voice otherwise.
-        </Text>
-      </ScrollView>
-    </View>
+              <ScrollView
+                ref={modal}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={[s.page, padded, { paddingTop: insets.top + 16 }]}
+              >
+                {panel !== 'editor' && (
+                  <View style={s.row}>
+                    <Button
+                      label={panel === 'display' ? 'Back to card' : 'Back to board'}
+                      disabled={saving}
+                      onPress={close}
+                    />
+                  </View>
+                )}
+                {panel === 'topics' && (
+                  <>
+                    <Heading label="Choose a category" />
+                    <View style={s.row}>
+                      {filters.map((g) => (
+                        <Pressable
+                          key={g}
+                          accessibilityRole="button"
+                          accessibilityLabel={g + ', ' + visible(board, g).length + ' cards'}
+                          aria-pressed={g === filter}
+                          accessibilityState={{ selected: g === filter }}
+                          onPress={() => choose(g)}
+                          style={({ pressed }) => [
+                            s.tile,
+                            {
+                              width: size,
+                              maxWidth: '100%',
+                              minHeight: 96,
+                              borderColor: filter === g ? green : contrast ? 'black' : '#98B1B7',
+                              backgroundColor:
+                                filter === g
+                                  ? green
+                                  : contrast
+                                    ? 'white'
+                                    : g in palette
+                                      ? palette[g as keyof typeof palette]
+                                      : 'white',
+                            },
+                            pressed && s.pressed,
+                          ]}
+                        >
+                          {symbols && (
+                            <Text style={{ fontSize: 26, color: g === filter ? 'white' : ink }}>
+                              {marks[g]}
+                            </Text>
+                          )}
+                          <Text
+                            style={[
+                              s.label,
+                              { textAlign: 'center', color: g === filter ? 'white' : ink },
+                            ]}
+                          >
+                            {g === filter ? '✓ ' : ''}
+                            {g}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </>
+                )}
+                {panel === 'options' && (
+                  <>
+                    <Heading label="Board options" />
+                    <Text style={s.note}>These choices last until you leave the board.</Text>
+                    <Button label="Larger cards" selected={large} onPress={() => enlarge(!large)} />
+                    <Button
+                      label="High contrast"
+                      selected={contrast}
+                      onPress={() => setContrast(!contrast)}
+                    />
+                    <Button
+                      label="Show pictures"
+                      selected={symbols}
+                      onPress={() => pictures(!symbols)}
+                    />
+                    <Button
+                      label="Fewer shortcuts"
+                      selected={simple}
+                      onPress={() => simplify(!simple)}
+                    />
+                    <Button label="Slower speech" selected={slow} onPress={() => slower(!slow)} />
+                    <View style={s.box}>
+                      <Text style={s.label}>Offline sound check</Text>
+                      <Text style={s.note}>
+                        Built-in cards use audio included in the app. Personal cards use your device
+                        voice only with permission.
+                      </Text>
+                      <Button
+                        label={playing ? 'Stop' : 'Test “Hello”'}
+                        onPress={() => (playing ? stop() : local.play(clips.hello, slow))}
+                      />
+                      {audio === 'failed' && (
+                        <Text style={s.error} accessibilityRole="alert">
+                          Sound unavailable. Check volume, silent mode and audio output.
+                        </Text>
+                      )}
+                    </View>
+                    <Button
+                      label="Reset board options"
+                      onPress={() => {
+                        stop();
+                        enlarge(false);
+                        setContrast(false);
+                        pictures(true);
+                        simplify(false);
+                        slower(false);
+                      }}
+                    />
+                    <Button label="Done" primary onPress={close} />
+                  </>
+                )}
+                {panel === 'editor' && draft && (
+                  <BoardEditor
+                    initial={draft}
+                    board={board}
+                    error={error}
+                    saving={saving}
+                    back={editorBack}
+                    starred={
+                      board.stars.includes(draft.id) || (!selected && filter === 'Favorites')
+                    }
+                    exit={() => show(selected ? 'card' : undefined)}
+                    save={(next, card) =>
+                      void save(next, () => {
+                        if (card) {
+                          choose(
+                            next.stars.includes(card.id) && filter === 'Favorites'
+                              ? 'Favorites'
+                              : filter === 'My cards'
+                                ? 'My cards'
+                                : card.group,
+                          );
+                          select(card);
+                          show('card');
+                          inform('Card saved.');
+                        } else {
+                          select(undefined);
+                          show();
+                          inform('Card deleted.');
+                        }
+                      })
+                    }
+                  />
+                )}
+                {selected && (panel === 'card' || panel === 'display') && (
+                  <>
+                    <View
+                      style={[
+                        s.box,
+                        {
+                          backgroundColor: contrast ? 'white' : palette[selected.group],
+                          alignItems: 'center',
+                          paddingVertical: 26,
+                        },
+                      ]}
+                    >
+                      {symbols && (
+                        <Text
+                          accessible={false}
+                          style={{ fontSize: panel === 'display' ? 80 : 52 }}
+                        >
+                          {selected.symbol ?? selected.icon ?? '💬'}
+                        </Text>
+                      )}
+                      <Heading
+                        key={panel}
+                        label={selected.text}
+                        messageSize={panel === 'display' ? 48 : large ? 38 : 32}
+                      />
+                    </View>
+                    {selected.group === 'Emergency' && panel === 'card' && (
+                      <Text style={s.error}>This message does not place a call.</Text>
+                    )}
+                    {panel === 'card' && (
+                      <>
+                        {status}
+                        <Text style={s.badge} accessibilityLiveRegion="polite">
+                          {playing
+                            ? 'Playing…'
+                            : personal
+                              ? 'Personal card · Device voice'
+                              : 'Offline audio · English'}
+                        </Text>
+                        {audio === 'failed' || audio === 'interrupted' ? (
+                          <Text accessibilityRole="alert" style={s.error}>
+                            {audio === 'interrupted'
+                              ? 'Audio interrupted. Replay when ready.'
+                              : personal
+                                ? 'Voice unavailable. Check the installed English voice or show your card.'
+                                : 'Audio unavailable. Check sound settings or show your card.'}
+                          </Text>
+                        ) : null}
+                        {consent ? (
+                          <View style={s.box}>
+                            <Heading label="Use device voice?" />
+                            <Text style={s.note}>
+                              Your speech engine may send these words over the network. For private
+                              playback, choose a downloaded offline English voice in device
+                              settings.
+                            </Text>
+                            <Button
+                              label="Speak once"
+                              primary
+                              onPress={() => {
+                                request(false);
+                                void device.play(selected.text, slow ? 0.68 : 0.9);
+                              }}
+                            />
+                            <Button label="Stay silent" onPress={() => request(false)} />
+                          </View>
+                        ) : (
+                          !playing && (
+                            <Button
+                              label={
+                                audio === 'finished'
+                                  ? 'Replay'
+                                  : audio === 'failed' || audio === 'interrupted'
+                                    ? 'Try again'
+                                    : personal
+                                      ? 'Use device voice…'
+                                      : 'Speak'
+                              }
+                              primary
+                              onPress={speak}
+                            />
+                          )
+                        )}
+                        <View style={s.row}>
+                          <Button label="Show large" onPress={() => show('display')} />
+                          <Button
+                            label="Slower"
+                            disabled={playing}
+                            selected={slow}
+                            onPress={() => slower(!slow)}
+                          />
+                        </View>
+                        <Button
+                          label={starred ? 'Remove from favorites' : 'Add to favorites'}
+                          disabled={!ready || saving}
+                          onPress={() =>
+                            void save(toggle(board, selected.id), () =>
+                              inform(starred ? 'Removed from favorites.' : 'Added to favorites.'),
+                            )
+                          }
+                        />
+                        {starred && board.stars[0] !== selected.id && (
+                          <Button
+                            label="Move to first favorite"
+                            disabled={saving}
+                            onPress={() =>
+                              void save(promote(board, selected.id), () =>
+                                inform('First in Favorites.'),
+                              )
+                            }
+                          />
+                        )}
+                        {personal && (
+                          <Button
+                            label="Edit card"
+                            disabled={saving}
+                            onPress={() => startEdit(selected)}
+                          />
+                        )}
+                        <Button label="Choose another card" disabled={saving} onPress={close} />
+                      </>
+                    )}
+                  </>
+                )}
+              </ScrollView>
+              {panel === 'card' && playing && (
+                <View style={{ padding: 12, paddingBottom: insets.bottom + 12 }}>
+                  <Button label="Stop" primary danger onPress={stop} />
+                </View>
+              )}
+            </KeyboardAvoidingView>
+          </Modal>
+        )}
+      </View>
+    </Contrast.Provider>
   );
 }
-const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 148, gap: 14 },
-  panel: {
-    backgroundColor: 'white',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#CBD9E9',
-    padding: 15,
-    gap: 10,
-  },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between' },
-  button: {
-    borderWidth: 1,
-    borderColor: '#B6C8DE',
-    borderRadius: 14,
-    backgroundColor: 'white',
-    minHeight: 50,
-    minWidth: 50,
-    padding: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    maxWidth: '100%',
-  },
-  title: { fontSize: 24, fontWeight: '700', color: ink },
-  label: { fontSize: 16, fontWeight: '600', textAlign: 'center', color: ink },
-  note: { fontSize: 16, color: '#425971', lineHeight: 23 },
-  error: { fontSize: 17, color: '#992D15', fontWeight: '600' },
-  input: {
-    minHeight: 100,
-    fontSize: 21,
-    color: ink,
-    backgroundColor: 'white',
-    borderWidth: 1,
-    borderColor: blue,
-    padding: 14,
-    borderRadius: 14,
-  },
-  tile: {
-    minHeight: 116,
-    borderRadius: 18,
-    borderWidth: 3,
-    padding: 10,
-    gap: 6,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  phrase: { fontSize: 20, fontWeight: '700', color: ink, textAlign: 'center' },
-  star: { position: 'absolute', top: 5, right: 8, fontSize: 20, color: '#865000' },
-});
