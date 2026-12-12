@@ -1,5 +1,6 @@
 import { EverydayPreview } from '../../practice/everyday/EverydayPreview';
 import { ListenPractice } from '../../practice/listen/ListenPractice';
+import { PracticeEntry } from '../../practice/PracticeEntry';
 import React, { useMemo } from 'react';
 import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -204,6 +205,7 @@ export function DashboardScreen() {
             style={styles.heroProgress}
           />
         </LinearGradient>
+        <PracticeEntry />
 
         {/* Stat tiles */}
         <View style={styles.statGrid}>

@@ -1,3 +1,4 @@
+import { PracticeEntry } from '../../practice/PracticeEntry';
 import React, { useState } from 'react';
 import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { Text, Avatar, Button } from 'react-native-paper';
@@ -45,6 +46,7 @@ export function RoleSelectScreen({ navigation }: Props) {
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <ScrollView contentContainerStyle={styles.content}>
+        <PracticeEntry guest />
         <Text variant="headlineMedium" style={styles.title}>
           Who's using AphaSay?
         </Text>
@@ -138,6 +140,7 @@ export function RoleSelectScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: {
+    flexGrow: 1,
     padding: Spacing.lg,
     paddingTop: Spacing.xxl * 1.5,
   },

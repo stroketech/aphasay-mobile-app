@@ -3,6 +3,7 @@ import { CheckResult, TriageSession, ConversationSession, QuickPhrase } from './
 
 // ── Root Stack ──
 export type RootStackParamList = {
+  PracticeHomeSession: undefined;
   Disclaimer: undefined;
   Onboarding: NavigatorScreenParams<OnboardingStackParamList>;
   MainTabs: NavigatorScreenParams<MainTabParamList>;
