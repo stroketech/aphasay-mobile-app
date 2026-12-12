@@ -1,3 +1,4 @@
+import { ListenPractice } from '../../practice/listen/ListenPractice';
 import React, { useMemo } from 'react';
 import { View, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -401,6 +402,8 @@ export function DashboardScreen() {
             />
           </Pressable>
         )}
+
+        {__DEV__ && <ListenPractice />}
 
         {/* Recent activity */}
         <Text variant="titleMedium" style={[styles.sectionLabel, { fontWeight: '700' }]}>
