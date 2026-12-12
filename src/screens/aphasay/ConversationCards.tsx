@@ -1,20 +1,22 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet,
+  AccessibilityInfo, AppState, findNodeHandle, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet,
   Text, TextInput, View,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Speech from 'expo-speech';
 import { useFabBottomOffset } from '../../app/FloatingTabBar';
 import { useAppTheme } from '../../theme';
-import { cleanPhrase, createPlayer, groups, limit, type Status } from './conversation';
+import { cleanPhrase, createPlayer, groups, limit, type Card, type Status } from './conversation';
 
 type Group = typeof groups[number];
-type Card = readonly [string, string];
+const headingFocusProps = Platform.OS === 'web' ? { tabIndex: -1 as const } : {};
+
 
 export function ConversationCards() {
   const bottom = useFabBottomOffset();
   const { colors } = useAppTheme();
+  const focusTarget = useRef<Text>(null);
   const [group, setGroup] = useState<Group>();
   const [card, setCard] = useState<Card>();
   const [custom, setCustom] = useState<Card[]>([]);
@@ -48,19 +50,25 @@ export function ConversationCards() {
     setCard(next);
   }
 
-  function button(label: string, action: () => void, icon = '', primary = false, disabled = false) {
+  function button(label: string, action: () => void, options: {
+    icon?: string; primary?: boolean; disabled?: boolean; description?: string; key?: string;
+  } = {}) {
+    const { icon, primary, disabled, description, key = label } = options;
     return (
-      <Pressable key={label} accessibilityRole="button" accessibilityLabel={label}
+      <Pressable key={key} accessibilityRole="button" accessibilityLabel={description ? `${label}. ${description}` : label}
         accessibilityState={{ disabled }} disabled={disabled} onPress={action}
         style={({ pressed }) => [styles.button, {
           backgroundColor: primary ? colors.primary : colors.surface,
           borderColor: primary ? colors.primary : colors.outline,
           opacity: disabled ? 0.45 : pressed ? 0.7 : 1,
         }]}>
-        {icon ? <Text accessible={false} style={[styles.icon, { color: primary ? colors.onPrimary : colors.onSurface }]}>{icon}</Text> : null}
-        <Text style={[styles.label, { color: primary ? colors.onPrimary : colors.onSurface }]}>
-          {label}
-        </Text>
+        {icon ? <Text accessible={false} aria-hidden style={[styles.icon, { color: primary ? colors.onPrimary : colors.onSurface }]}>{icon}</Text> : null}
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.label, { color: primary ? colors.onPrimary : colors.onSurface }]}>
+            {label}
+          </Text>
+          {description && <Text style={[styles.note, { color: colors.onSurfaceVariant }]}>{description}</Text>}
+        </View>
       </Pressable>
     );
   }
@@ -72,17 +80,34 @@ export function ConversationCards() {
   const note = [styles.note, { color: colors.onSurfaceVariant }];
   const title = editing ? 'Write a message' : group?.name ?? 'Who are you talking to?';
 
+  useEffect(() => {
+    if (mode === 'edit') return; // The input takes focus in the editor.
+    const frame = requestAnimationFrame(() => {
+      const target = focusTarget.current;
+      if (!target) return;
+      if (Platform.OS === 'web') target.focus();
+      else {
+        const tag = findNodeHandle(target);
+        if (tag != null) AccessibilityInfo.setAccessibilityFocus(tag);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [mode, card, group]);
+
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView key={mode} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.page, { paddingBottom: mode === 'show' ? 20 : bottom }]}>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.onSurface }]}>
-          {title}
-        </Text>
+        {mode !== 'show' && (
+          <Text ref={focusTarget} {...headingFocusProps} accessible accessibilityRole="header"
+            style={[styles.title, { color: colors.onSurface }]}>
+            {title}
+          </Text>
+        )}
         {!group ? (
           <>
-            <Text style={note}>Choose a person. Show a card or tap Speak.</Text>
-            {groups.map(item => button(item.name, () => setGroup(item), item.icon))}
+            <Text style={note}>Choose who you’re talking to.</Text>
+            {groups.map(item => button(item.name, () => setGroup(item), { icon: item.icon, description: item.description }))}
           </>
         ) : editing ? (
           <>
@@ -95,33 +120,44 @@ export function ConversationCards() {
               if (!phrase) return;
               const next: Card = [phrase === card?.[1] ? card[0] : '💬', phrase];
               const others = custom.filter(item => item !== card && item[1] !== phrase);
-              setCustom(group.phrases.some(item => item[1] === phrase) ? others : [next, ...others]);
+              setCustom(group.sections.some(section => section.cards.some(item => item[1] === phrase)) ? others : [next, ...others]);
               show(next);
-            }, '✓', true, !phrase)}
+            }, { primary: true, disabled: !phrase })}
             {button('Cancel', () => setDraft(undefined))}
           </>
         ) : card ? (
           <>
-            <View accessible accessibilityLabel={card[1]} accessibilityLiveRegion="polite"
-              style={[styles.card, { backgroundColor: colors.primaryContainer }]}>
-              <Text accessible={false} style={styles.symbol}>{card[0]}</Text>
-              <Text style={[styles.message, { color: colors.onPrimaryContainer }]}>{card[1]}</Text>
+            <View style={[styles.card, { backgroundColor: colors.primaryContainer }]}>
+              <Text accessible={false} accessibilityElementsHidden importantForAccessibility="no"
+                aria-hidden style={styles.symbol}>{card[0]}</Text>
+              <Text ref={focusTarget} {...headingFocusProps} accessible accessibilityRole="header"
+                style={[styles.message, { color: colors.onPrimaryContainer }]}>{card[1]}</Text>
             </View>
-            <Text style={note}>Speak uses your device’s speech service. It may use a network.</Text>
-            {status === 'error' && (
-              <Text accessibilityRole="alert" style={[styles.note, { color: colors.error }]}>
-                Speech unavailable. Show this card or try again.
-              </Text>
-            )}
-            {button('Edit words', () => { player.stop(); setDraft(card[1]); }, '✍️')}
-            {button('More cards', () => show(), '←')}
+            {button('Edit words', () => { player.stop(); setDraft(card[1]); }, { icon: '✍️' })}
+            {button('Back to phrases', () => show(), { icon: '←' })}
             {button('End conversation', clear)}
           </>
         ) : (
           <>
-            {button('Write my own', () => setDraft(''), '＋', true)}
-            {[...custom, ...group.phrases].map(item => button(item[1], () => show(item), item[0]))}
-            {button('Change person and clear', clear, '←')}
+            <Text style={note}>Choose a phrase to show it. Tap Speak to read it aloud.</Text>
+            {button('Write my own', () => setDraft(''), { icon: '＋', primary: true })}
+            {custom.length > 0 && (
+              <View style={styles.section}>
+                <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.onSurface }]}>
+                  Your phrases
+                </Text>
+                {custom.map(item => button(item[1], () => show(item), { icon: item[0], key: `custom:${item[1]}` }))}
+              </View>
+            )}
+            {group.sections.map(section => (
+              <View key={section.title} style={styles.section}>
+                <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.onSurface }]}>
+                  {section.title}
+                </Text>
+                {section.cards.map(item => button(item[1], () => show(item), { icon: item[0] }))}
+              </View>
+            ))}
+            {button('Change person and clear', clear, { icon: '←' })}
           </>
         )}
         {!card || editing ? (
@@ -133,7 +169,15 @@ export function ConversationCards() {
           {button(speaking ? 'Stop' : 'Speak', () => {
             if (speaking) player.stop();
             else void player.play(card[1]);
-          }, speaking ? '■' : '🔊', true)}
+          }, { icon: speaking ? '■' : '🔊', primary: true, key: 'playback' })}
+          <Text accessibilityLiveRegion="polite"
+            style={[styles.speechNote, { color: status === 'error' ? colors.error : colors.onSurfaceVariant }]}>
+            {status === 'error'
+              ? 'Speech unavailable. Show the card or try again.'
+              : speaking
+                ? 'Playing message…'
+                : 'Device speech may use a network.'}
+          </Text>
         </View>
       )}
     </KeyboardAvoidingView>
@@ -143,7 +187,10 @@ export function ConversationCards() {
 const styles = StyleSheet.create({
   page: { padding: 20, gap: 14 },
   title: { fontSize: 29, fontWeight: '700' },
-  note: { fontSize: 18 },
+  note: { fontSize: 17 },
+  speechNote: { fontSize: 16, marginTop: 6 },
+  section: { gap: 8 },
+  sectionTitle: { fontSize: 19, fontWeight: '700', marginTop: 8 },
   button: {
     flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64,
     padding: 16, borderWidth: 1, borderRadius: 18,

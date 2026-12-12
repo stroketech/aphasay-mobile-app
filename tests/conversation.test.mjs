@@ -6,9 +6,14 @@ import { cleanPhrase, createPlayer, groups, limit } from '../src/screens/aphasay
 test('each audience has unique, complete visual cards', () => {
   assert.deepEqual(groups.map(g => g.name), ['Healthcare team', 'Family', 'Someone new']);
   for (const group of groups) {
-    assert.ok(group.phrases.length >= 4);
-    assert.equal(new Set(group.phrases.map(p => p[1])).size, group.phrases.length);
-    for (const [icon, words] of group.phrases) {
+    assert.equal(group.sections.length, 3);
+    for (const section of group.sections) {
+      assert.ok(section.title);
+      assert.equal(section.cards.length, 4);
+    }
+    const cards = group.sections.flatMap(section => section.cards);
+    assert.equal(new Set(cards.map(p => p[1])).size, cards.length);
+    for (const [icon, words] of cards) {
       assert.ok(icon && words);
       assert.equal(cleanPhrase(words), words);
     }
@@ -54,7 +59,8 @@ test('stop skips idle speech and stale completions cannot interrupt replay', asy
 
 test('leaving while stop is pending cancels queued replay', async () => {
   const pending = Promise.withResolvers();
-  const { play, stop, calls } = setup({ stop: () => pending.promise });
+  let stops = 0;
+  const { play, stop, calls } = setup({ stop: () => { stops++; return pending.promise; } });
   await play('one');
   stop();
   const replay = play('private');
@@ -62,6 +68,7 @@ test('leaving while stop is pending cancels queued replay', async () => {
   pending.resolve();
   await replay;
   assert.equal(calls.length, 1);
+  assert.equal(stops, 1);
 });
 
 test('both error paths release the player without exposing exception text', async () => {
@@ -73,4 +80,18 @@ test('both error paths release the player without exposing exception text', asyn
   const broken = setup({ speak() { throw Error('private'); } });
   await broken.play('one');
   assert.deepEqual(broken.states, ['speaking', 'error']);
+});
+
+test('a rejected stop allows an explicit retry without replaying an old message', async () => {
+  const { play, stop, calls, states } = setup({
+    stop: async () => { throw new Error('unavailable'); },
+  });
+  await play('old message');
+  stop();
+  await play('new message');
+  assert.deepEqual(calls.map(call => call.text), ['old message', 'new message']);
+  calls[0].options.onDone();
+  assert.equal(states.at(-1), 'speaking');
+  calls[1].options.onDone();
+  assert.equal(states.at(-1), 'ready');
 });
