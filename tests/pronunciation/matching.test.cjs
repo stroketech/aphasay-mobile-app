@@ -3,37 +3,11 @@ const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const ts = require('typescript');
 const root = path.resolve(__dirname, '../..');
 const base = path.join(root, 'src/practice');
 const folder = path.join(root, 'assets/pronunciation/es-419');
 const manifest = require(path.join(folder, 'manifest.json'));
-const assets = [''];
-
-// Exercise the actual Metro require bindings with numeric local asset IDs.
-function load(file) {
-  const js = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      esModuleInterop: true,
-      target: ts.ScriptTarget.ES2022,
-    },
-  }).outputText;
-  const exports = {};
-  function local(name) {
-    const resolved = path.resolve(path.dirname(file), name);
-    assert.ok(resolved.startsWith(root + path.sep));
-    if (/\.(wav|mp3)$/.test(name)) {
-      assert.ok(fs.statSync(resolved).size > 1024);
-      return assets.push(resolved) - 1;
-    }
-    if (name.endsWith('.json')) return require(resolved);
-    if (name.endsWith('/native')) return {};
-    return load(resolved + '.ts');
-  }
-  new Function('exports', 'require', js)(exports, local);
-  return exports;
-}
+const { assets, load } = require('../../scripts/pronunciation-catalog.cjs');
 const { matchingCatalog } = load(path.join(base, 'pronunciation/matching.ts'));
 const { resolveAudio, tileWord } = load(
   path.join(base, 'pronunciation/playback.ts'),
@@ -146,4 +120,41 @@ test('Expo audio and camera declarations agree with the lockfile and installed p
     pkg.dependencies['expo-audio'],
     require('expo/bundledNativeModules.json')['expo-audio'],
   );
+});
+
+test('offline listening sheet contains only the 34 authored pending clips with exact source hashes', () => {
+  const { execFileSync } = require('node:child_process');
+  const temp = fs.mkdtempSync(
+    path.join(require('node:os').tmpdir(), 'aphasay-review-'),
+  );
+  try {
+    const out = path.join(temp, 'review.html');
+    execFileSync(process.execPath, [
+      path.join(root, 'scripts/export-pronunciation-review.cjs'),
+      out,
+    ]);
+    const html = fs.readFileSync(out, 'utf8');
+    const rows = JSON.parse(html.match(/const items=(\[.*\]);/)[1]);
+    assert.equal(rows.length, 34);
+    assert.equal(new Set(rows.map((r) => r.sha256)).size, 34);
+    assert.ok(html.includes("default-src 'none'"));
+    const expected =
+      require('../../scripts/pronunciation-catalog.cjs').catalog();
+    for (const row of rows) {
+      const { file } = expected.find(
+        (c) =>
+          c.id === row.id && c.locale === row.locale && c.text === row.text,
+      );
+      assert.equal(row.review, 'pending');
+      assert.match(row.src, /^data:audio\/(wav|mpeg);base64,/);
+      const original = fs.readFileSync(path.join(root, file));
+      assert.equal(
+        row.sha256,
+        createHash('sha256').update(original).digest('hex'),
+      );
+      assert.deepEqual(Buffer.from(row.src.split(',')[1], 'base64'), original);
+    }
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
 });

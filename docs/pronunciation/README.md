@@ -8,6 +8,20 @@ In a development build open **Speak → Practice preview**. Choose temporary pra
 
 Captured in offline Chromium using React Native Web, the actual Practice component, a test persistence callback and an HTML audio stand-in for Expo Audio. The harness exercised both columns, rapid replacement, mute, stop, cached replay, completing pairs, grouping, language switching and preservation of English selections and save count. It omits native navigation and device audio focus. Earlier standard and comfort images in this directory predate the Spanish fixtures.
 
+## Pause and save isolation
+
+The preview shares the pause, help and reset panels from #23. Spanish help and restart affect the temporary Spanish visit alone. English checkpoints retain their original digest and conflict handling. Single-activity launches stay in the requested English activity so a translated round cannot report a result to the English caller. Focus loss pauses playback and keeps selection. Resuming requires a new tap to play.
+
+| Paused in Spanish | Restart confirmation | Listening review |
+| --- | --- | --- |
+| ![Paused activity](pause-es.png) | ![Reset only the Spanish visit](restart-es.png) | ![Review harness with a test rating](review.png) |
+
+The browser walkthrough covered a focus change while speaking, resume without autoplay, partner assistance, cancel and confirm reset, exit from an isolated activity and a simulated private-save conflict. The listening screenshot uses a simulated rating. No human decisions have been recorded.
+
+## Independent listening review
+
+Run `node scripts/export-pronunciation-review.cjs` and open the resulting HTML in a browser. It embeds 17 clips per language, works offline and requests no microphone access. Have a native speaker and a speech-language pathologist review independently at normal speed. Choose the reviewer role, listen before revealing the label, rate and export before closing. CSV rows include locale, activity-scoped ID, revision, hash, completed playback count and the unchanged pending release status. The sheet contains no patient fields and stores no ratings across reloads. Keep reviewer reports in the approved private review workflow. Recheck any changed recording by hash.
+
 ## AphaSay #2 and HealStroke AP-011
 
 The matching catalog uses pack version, BCP 47 locale, activity ID, tile ID and exact text. A changed source word hides the affected Spanish activity. The two columns share a controller. Only answer buttons dispatch tap events. The host releases the player on interruption, session change, navigation and language changes. The existing English prompt path for other activities remains independent. The shared matching JSON, answer links and scoring rules are unchanged. No patient data crosses apps.

@@ -84,11 +84,15 @@ export function createPlayback(
       if (token !== generation) return;
       cached ??= { asset: source.asset, player: open(source.asset) };
       const player = cached.player;
-      cancel = player.listen(event => {
+      const unsubscribe = player.listen(event => {
         if (token !== generation) return;
         if (event === 'playing') report(word.id, 'playing');
         else finish(event === 'ended' ? 'idle' : event === 'error' ? 'unavailable' : 'interrupted');
       });
+      // An adapter may report a terminal status synchronously while attaching.
+      // Never start a released player or retain its listener in the next visit.
+      if (token !== generation) return unsubscribe();
+      cancel = unsubscribe;
       player.play();
     } catch {
       finish('unavailable');
