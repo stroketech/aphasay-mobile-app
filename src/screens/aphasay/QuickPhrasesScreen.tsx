@@ -33,12 +33,14 @@ import {
   ordered,
   player,
   promote,
+  recordingFor,
   search,
   toggle,
   visible,
 } from './board';
 import { Button, Contrast, Heading, green, ink, marks, palette, s } from './BoardControls';
 import { BoardEditor } from './BoardEditor';
+import { useBoardPreferences } from './useBoardPreferences';
 import { clips } from './boardAudio/clips';
 import { clipPlayer } from './boardPlayback';
 
@@ -71,11 +73,9 @@ export function CommunicationBoard({
   const [retry, reload] = useState(0);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
-  const [large, enlarge] = useState(false);
-  const [simple, simplify] = useState(false);
-  const [contrast, setContrast] = useState(false);
-  const [slow, slower] = useState(false);
-  const [symbols, pictures] = useState(true);
+  const options = useBoardPreferences(storageKey);
+  const { large, simple, contrast, slow, symbols, offlineOnly } = options.choices;
+  const [undo, setUndo] = useState<Board>();
   const [consent, request] = useState(false);
   const [audio, report] = useState<AudioState>('idle');
   const [focus, highlight] = useState('');
@@ -102,6 +102,9 @@ export function CommunicationBoard({
   const ready = load === 'ready';
   const playing = audio === 'playing';
   const personal = !!selected && !selected.symbol;
+  const recording = selected && recordingFor(selected);
+  const voiceAllowed =
+    !offlineOnly && options.state !== 'unavailable' && options.state !== 'loading';
   const starred = !!selected && board.stars.includes(selected.id);
   const cards = search(board, filter, query);
   const read = useCallback(() => SecureStore.getItemAsync(storageKey), [storageKey]);
@@ -155,6 +158,7 @@ export function CommunicationBoard({
       return;
     }
     show();
+    edit(undefined);
     select(undefined);
   }
   const editorBack = useRef<(() => void) | undefined>(undefined);
@@ -182,6 +186,7 @@ export function CommunicationBoard({
         board,
         next,
       );
+      setUndo(undefined);
       setBoard(next);
       done();
     } catch (e) {
@@ -210,11 +215,8 @@ export function CommunicationBoard({
       stop();
       return;
     }
-    if (personal) {
-      request(true);
-      return;
-    }
-    local.play(clips[selected.id], slow);
+    if (recording) local.play(clips[recording], slow);
+    else if (voiceAllowed) request(true);
   }
   const status = error ? (
     <Text style={s.error} accessibilityRole="alert">
@@ -306,6 +308,23 @@ export function CommunicationBoard({
             <Text style={s.note}>Opening saved cards…</Text>
           ) : null}
           {!panel && status}
+          {undo && (
+            <View style={s.row}>
+              <Button
+                label="Undo deletion"
+                disabled={saving}
+                onPress={() => void save(undo, () => inform('Card restored.'))}
+              />
+              <Button
+                label="Dismiss"
+                disabled={saving}
+                onPress={() => {
+                  setUndo(undefined);
+                  inform('');
+                }}
+              />
+            </View>
+          )}
           <View style={[s.row, { alignItems: 'center', justifyContent: 'space-between' }]}>
             <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={s.title}>
               {filter} · {cards.length}
@@ -483,29 +502,86 @@ export function CommunicationBoard({
                 {panel === 'options' && (
                   <>
                     <Heading label="Board options" />
-                    <Text style={s.note}>These choices last until you leave the board.</Text>
-                    <Button label="Larger cards" selected={large} onPress={() => enlarge(!large)} />
+                    <Text style={s.note}>
+                      Try changes now. Save them for this profile on this device.
+                    </Text>
+                    <Button
+                      label="Larger cards"
+                      selected={large}
+                      disabled={options.locked}
+                      onPress={() => options.update({ large: !large })}
+                    />
                     <Button
                       label="High contrast"
                       selected={contrast}
-                      onPress={() => setContrast(!contrast)}
+                      disabled={options.locked}
+                      onPress={() => options.update({ contrast: !contrast })}
                     />
                     <Button
                       label="Show pictures"
                       selected={symbols}
-                      onPress={() => pictures(!symbols)}
+                      disabled={options.locked}
+                      onPress={() => options.update({ symbols: !symbols })}
                     />
                     <Button
                       label="Fewer shortcuts"
                       selected={simple}
-                      onPress={() => simplify(!simple)}
+                      disabled={options.locked}
+                      onPress={() => options.update({ simple: !simple })}
                     />
-                    <Button label="Slower speech" selected={slow} onPress={() => slower(!slow)} />
+                    <Button
+                      label="Slower speech"
+                      selected={slow}
+                      disabled={options.locked}
+                      onPress={() => options.update({ slow: !slow })}
+                    />
+                    <Button
+                      label="Bundled audio only"
+                      selected={!voiceAllowed}
+                      disabled={options.locked || options.state === 'unavailable'}
+                      onPress={() => {
+                        stop();
+                        options.update({ offlineOnly: !offlineOnly });
+                      }}
+                    />
+                    <Text style={s.note}>
+                      When on, personal cards without matching audio stay silent. Built-in cards
+                      still speak.
+                    </Text>
+                    {options.state === 'unavailable' ? (
+                      <View style={s.box}>
+                        <Text style={s.error} accessibilityRole="alert">
+                          Saved options unavailable. Device voice is off. Reloading replaces
+                          temporary changes.
+                        </Text>
+                        <Button label="Reload saved options" onPress={options.reload} />
+                      </View>
+                    ) : (
+                      <>
+                        <Button
+                          label={options.state === 'saving' ? 'Saving options…' : 'Save options'}
+                          primary
+                          disabled={options.locked || options.state === 'saved'}
+                          onPress={() => void options.remember()}
+                        />
+                        {options.state === 'failed' && (
+                          <Text accessibilityRole="alert" style={s.error}>
+                            Options not saved. Try again.
+                          </Text>
+                        )}
+                        {options.state === 'saved' && (
+                          <Text accessibilityLiveRegion="polite" style={s.note}>
+                            Options saved on this device.
+                          </Text>
+                        )}
+                      </>
+                    )}
                     <View style={s.box}>
                       <Text style={s.label}>Offline sound check</Text>
                       <Text style={s.note}>
                         Built-in cards use audio included in the app. Personal cards use your device
-                        voice only with permission.
+                        voice only with permission when no recording matches and device voice is
+                        enabled.
                       </Text>
                       <Button
                         label={playing ? 'Stop' : 'Test “Hello”'}
@@ -519,13 +595,10 @@ export function CommunicationBoard({
                     </View>
                     <Button
                       label="Reset board options"
+                      disabled={options.locked}
                       onPress={() => {
                         stop();
-                        enlarge(false);
-                        setContrast(false);
-                        pictures(true);
-                        simplify(false);
-                        slower(false);
+                        options.reset();
                       }}
                     />
                     <Button label="Done" primary onPress={close} />
@@ -558,7 +631,10 @@ export function CommunicationBoard({
                         } else {
                           select(undefined);
                           show();
-                          inform('Card deleted.');
+                          setUndo(board);
+                          edit(undefined);
+                          list.current?.scrollTo({ y: 0, animated: false });
+                          inform('Card deleted. Undo is available until your next change or exit.');
                         }
                       })
                     }
@@ -599,20 +675,26 @@ export function CommunicationBoard({
                         <Text style={s.badge} accessibilityLiveRegion="polite">
                           {playing
                             ? 'Playing…'
-                            : personal
-                              ? 'Personal card · Device voice'
+                            : !recording
+                              ? voiceAllowed
+                                ? 'Personal card · Device voice'
+                                : 'Personal card · Display only'
                               : 'Offline audio · English'}
                         </Text>
                         {audio === 'failed' || audio === 'interrupted' ? (
                           <Text accessibilityRole="alert" style={s.error}>
                             {audio === 'interrupted'
                               ? 'Audio interrupted. Replay when ready.'
-                              : personal
+                              : !recording
                                 ? 'Voice unavailable. Check the installed English voice or show your card.'
                                 : 'Audio unavailable. Check sound settings or show your card.'}
                           </Text>
                         ) : null}
-                        {consent ? (
+                        {!recording && !voiceAllowed ? (
+                          <Text style={s.note}>
+                            No matching recording. Show this card or check your board options.
+                          </Text>
+                        ) : consent ? (
                           <View style={s.box}>
                             <Heading label="Use device voice?" />
                             <Text style={s.note}>
@@ -638,7 +720,7 @@ export function CommunicationBoard({
                                   ? 'Replay'
                                   : audio === 'failed' || audio === 'interrupted'
                                     ? 'Try again'
-                                    : personal
+                                    : !recording
                                       ? 'Use device voice…'
                                       : 'Speak'
                               }
@@ -651,9 +733,9 @@ export function CommunicationBoard({
                           <Button label="Show large" onPress={() => show('display')} />
                           <Button
                             label="Slower"
-                            disabled={playing}
                             selected={slow}
-                            onPress={() => slower(!slow)}
+                            disabled={playing || options.locked || (!recording && !voiceAllowed)}
+                            onPress={() => options.update({ slow: !slow })}
                           />
                         </View>
                         <Button

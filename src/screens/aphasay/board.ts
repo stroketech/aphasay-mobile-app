@@ -260,8 +260,17 @@ export async function commitBoard(
   if (bytes(after) > 2000) throw Error('full');
   return ordered(async () => {
     const stored = decode(await read());
-    if (JSON.stringify(stored) !== JSON.stringify(decode(JSON.stringify(before))))
-      throw Error('stale');
+    // A write may have reached SecureStore even when its acknowledgement was lost.
+    // Normalize property order and reject malformed data before comparison.
+    const canonical = JSON.stringify(stored);
+    if (canonical === JSON.stringify(decode(JSON.stringify(after)))) return;
+    if (canonical !== JSON.stringify(decode(JSON.stringify(before)))) throw Error('stale');
     await write(JSON.stringify(after));
   });
+}
+
+// A personal card may reuse identical bundled words. Never approximate, strip
+// punctuation or match a substring: that could change the intended meaning.
+export function recordingFor(card: Card) {
+  return defaults.find((c) => c.text === card.text)?.id;
 }

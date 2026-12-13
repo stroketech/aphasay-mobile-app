@@ -2,7 +2,7 @@
 
 Follow-up to [#16](https://github.com/stroketech/aphasay-mobile-app/pull/16) • [100 changes grouped by task](changes.md)
 
-Open Speak → Communication board. Select a message to show it silently. Speak plays built-in English audio. Show large displays the words with fewer controls. Use Categories for the eight topics, Favorites, My cards or All. Search initially covers the current list. Options controls layout, contrast, pictures, shortcuts and speed for this visit.
+Open Speak → Communication board. Select a message to show it silently. Speak plays built-in English audio. Show large displays the words with fewer controls. Use Categories for the eight topics, Favorites, My cards or All. Search initially covers the current list. Options controls layout, contrast, pictures, shortcuts and speed for this visit. Choose Save options to persist them for the current device profile.
 
 | Review area | Captures |
 |---|---|
@@ -13,10 +13,20 @@ Open Speak → Communication board. Select a message to show it silently. Speak 
 
 ## Privacy and scope
 
-- The 51 bundled English phrases play packaged MP3s through Expo Audio. No fallback forwards them to another engine. Personal cards use Expo Speech only after a per-play prompt. The device engine may use a network service. Install and verify an offline English voice before using private phrases. Silent display remains available.
+- The 51 bundled English phrases play packaged MP3s through Expo Audio. No fallback forwards them to another engine. Personal cards with exactly matching text reuse a bundled clip. For other personal cards, Bundled audio only prevents device speech. With that option off, Expo Speech still requires a per-play prompt. The device engine may use a network service. Install and verify an offline English voice before using private phrases. Silent display remains available.
 - The board makes no recording, cloud synthesis API request, analytics entry, caregiver export or practice score. No changes to shared HealStroke contracts. Communication remains independent of practice.
 - Expo SecureStore holds one versioned snapshot per app account and local profile. Guests without a profile share the device guest board. Anyone using the same profile can see saved phrases. Signing out switches scope and does not erase the board. Personal text is limited to 120 UTF-16 code units. The serialized snapshot is capped at 2,000 bytes. Reads and writes are serialized in this runtime. A pre-write snapshot check guards against stale screens, without a cross-process transaction.
 - No dialing, diagnosis, medication advice or symptom assessment. The inherited US emergency number needs regional review.
+
+## Recovery and offline settings
+
+- [Save options](saved-options.png) writes six boolean flags to a separate profile-scoped SecureStore entry. It never saves consent, recent phrases or search terms. Loading failures leave device speech off. Choose Reload saved options to retry. Reset changes the current view until you explicitly save.
+- [Display only](display-only.png) keeps unmatched personal text silent in bundled-only mode. Matching is exact, including capitalization and punctuation. The OS keyboard, screen reader and speech services have their own privacy settings.
+- [Undo deletion](deleted.png) restores the last deleted personal card, including its picture, position and favorite order. The previous board is held in memory until dismissal, the next successful board edit or leaving the board. Undo does not survive process termination. A conflicting write from another screen is rejected. A retry after an unacknowledged write succeeds without writing the same data twice.
+
+## Human listening worksheet
+
+Run `node scripts/board-review.mjs` to create a self-contained AphaSay-listening-review.html. Open the generated file in a browser. Playback uses embedded recordings. Only the 51 built-in cards are included. Each review starts pending. Listen at both speeds, record findings and export JSON before closing. The export identifies files by SHA-256, omits audio and carries no sign-off authority. Use a separate clinical review process before release.
 
 ## Verification
 
@@ -40,7 +50,7 @@ EXPO_OFFLINE=1 node_modules/.bin/expo prebuild --no-install --template ./node_mo
 REQUIRE_NATIVE=1 node --test tests/*.test.mjs tests/*.test.cjs tests/pronunciation/*.test.mjs release/*.test.cjs
 ```
 
-72 tests passed, including 22 board tests. Both iOS and Android JavaScript exports passed. Prebuild and export do not launch the app.
+78 tests passed, including 28 board tests. Both iOS and Android JavaScript exports passed. Prebuild and export do not launch the app.
 
 The screenshots show the board component in React Native Web with synthetic personal data. Offline Chromium played all 51 files through the board controller and an HTML audio adapter. Browser network logging saw zero HTTP requests. Storage, navigation, safe areas and device TTS were substituted. Browser interaction checks covered keyboard entry, slow replay, Stop, consent and cancellation, speech failure, search, failed writes, retry, editing, ordering, reload, deletion, read recovery and responsive layout. At 320 px an additional stress test used 34 px button text, 42 px input text and 46 px headings. No horizontal overflow was found on the checked controls. This does not establish native Dynamic Type or screen reader behavior.
 

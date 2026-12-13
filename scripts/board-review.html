@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AphaSay · Listening review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff5f5;color:#132f45;font:1.05rem/1.48 system-ui,sans-serif}main{max-width:46rem;margin:auto;padding:1rem}
+h1,h2,p{margin:.4rem 0}h1{font-size:1.6rem}h2{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.25}
+b{color:#006458}article{background:white;border:1px solid #a5bfbe;border-radius:1.2rem;padding:1rem;margin:.8rem 0}
+section{display:flex;gap:.6rem;flex-wrap:wrap;margin:.75rem 0}
+button,select{font:inherit;background:white;color:#143847;min-height:3.2rem;font-weight:600;border:1px solid #587784;border-radius:.8rem;padding:.5rem .75rem;flex:auto;max-width:100%}
+button:focus-visible,select:focus-visible{outline:4px solid #bc5b00;outline-offset:2px}
+#play,[aria-pressed=true]{color:white;background:#006458}
+button:disabled{background:#edf1f3;color:#4a5964}
+#icon{font-size:3rem}#preview{text-align:center;border-radius:.9rem;background:#e0f4ee;padding:1rem}
+#warning{color:#942635;font-weight:700}select{width:100%}progress{width:100%;accent-color:#006458}
+</style>
+<main>
+<b>APHASAY &nbsp; / &nbsp; ENGLISH AUDIO</b>
+<h1>Communication board review</h1>
+<p>Listen at both speeds. Check each picture, phrase and pronunciation for clarity and meaning. Flag anything that needs a change.</p>
+<p id="count" aria-live="polite"></p>
+<progress aria-label="Review progress" id="meter"></progress>
+<select id="jump" aria-label="Choose a message"></select>
+<article>
+<div id="preview" aria-live="polite">
+<span aria-hidden="true" id="icon"></span><h2 id="words"></h2>
+<p id="script"></p>
+</div>
+<p id="warning"></p>
+<section><button id="play">Play</button><button id="slow">Play slower</button><button id="stop">Stop</button></section>
+<p id="state" role="status"></p>
+<section aria-label="Record a finding">
+<button id="clear">Clear at both speeds</button><button id="fix">Needs revision</button><button id="pending">Pending</button>
+</section>
+<section><button id="prev">Previous</button><button id="next">Next</button><button id="skip">Next pending</button></section>
+</article>
+<p>Choices stay in this open tab. Export before leaving. This worksheet cannot grant clinical approval.</p>
+<section><button id="save">Export review JSON</button></section>
+</main>
+<script>
+const rows=/*CLIPS*/;
+const el=id=>document.getElementById(id);
+let current=0,active;
+const checks=rows.map(()=>({normal:false,slow:false,result:'pending'}));
+rows.forEach((r,i)=>el('jump').add(new Option((i+1)+' · '+r.group+' · '+r.text,i)));
+function refresh(){
+ const n=checks.filter(c=>c.result!=='pending').length;
+ el('count').textContent=n+' of '+rows.length+' reviewed · '+checks.filter(c=>c.result==='fix').length+' flagged';
+ el('meter').max=rows.length;el('meter').value=n;
+ const item=checks[current];
+ el('clear').disabled=!(item.normal&&item.slow);
+ for(const id of ['clear','fix','pending'])el(id).setAttribute('aria-pressed',String(item.result===id));
+ el('skip').disabled=n===rows.length;
+}
+function stop(){
+ if(active){active.pause();active=null}
+ el('stop').disabled=true;
+ el('state').textContent='Playback stopped.';
+}
+function go(i){
+ stop();current=i;
+ const r=rows[i];
+ el('jump').value=i;el('words').textContent=r.text;el('icon').textContent=r.symbol;
+ el('script').textContent=r.text===r.spoken?'':'Spoken as “'+r.spoken+'”';
+ el('warning').textContent=r.id==='call'?'US emergency wording. Verify regional use. This plays audio only.':'';
+ el('prev').disabled=i===0;el('next').disabled=i===rows.length-1;
+ el('state').textContent='Message '+(i+1)+' of '+rows.length;
+ refresh();
+}
+function play(speed){
+ stop();
+ const player=new Audio(rows[current].src);
+ active=player;player.playbackRate=speed==='normal'?1:0.75;
+ el('state').textContent='Playing…';el('stop').disabled=false;
+ player.onended=()=>{
+  if(active!==player)return;
+  checks[current][speed]=true;active=null;el('stop').disabled=true;
+  el('state').textContent=checks[current].normal&&checks[current].slow?'Both speeds played.':'Play the other speed to finish listening.';
+  refresh()
+ };
+ player.play().catch(()=>{if(active===player){stop();el('state').textContent='Audio unavailable. Retry in a browser.'}})
+}
+el('jump').onchange=e=>go(Number(e.target.value));
+el('play').onclick=()=>play('normal');
+el('slow').onclick=()=>play('slow');
+el('stop').onclick=stop;
+el('prev').onclick=()=>go(current-1);
+el('next').onclick=()=>go(current+1);
+el('skip').onclick=()=>{
+ for(let i=1;i<=rows.length;i++){const n=(current+i)%rows.length;if(checks[n].result==='pending'){go(n);break}}
+};
+for(const id of ['clear','fix','pending'])el(id).onclick=()=>{checks[current].result=id;refresh()};
+el('save').onclick=()=>{
+ const report=rows.map(({src,...item},i)=>({...item,...checks[i]}));
+ const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='AphaSay-listening-results.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000)
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+go(0);
+</script>
+</html>
