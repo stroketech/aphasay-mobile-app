@@ -1,7 +1,7 @@
 import { createPlayback, type Clip } from './pronunciation/playback';
 import { prepare, openClip } from './pronunciation/native';
 import { clips } from './listen/clips';
-const assets: Record<string, number> = {
+export const assets: Record<string, number> = {
   Hot: require('./audio/hot.mp3'),
   Open: require('./audio/open.mp3'),
   Full: require('./audio/full.mp3'),

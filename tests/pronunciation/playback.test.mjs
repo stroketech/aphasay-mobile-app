@@ -152,3 +152,18 @@ test('matching tiles with recycled local IDs cannot share another activity’s c
   assert.equal(resolveAudio(b, catalog, []), undefined);
   assert.equal(resolveAudio(tileWord('', tile, 'en-US', '1'), catalog, [voice]), undefined);
 });
+
+test('synchronous listener failure cannot start a released player or leak a subscription', async () => {
+  const actions = [];
+  const audio = createPlayback(async () => {}, () => ({
+    listen(callback) {
+      callback('error');
+      return () => actions.push('unsubscribe');
+    },
+    release() { actions.push('release'); },
+    play() { actions.push('play'); },
+  }), (_, state) => actions.push(state), { clips });
+  await audio.play(sun);
+  audio.dispose();
+  assert.deepEqual(actions, ['loading', 'release', 'unavailable', 'unsubscribe']);
+});

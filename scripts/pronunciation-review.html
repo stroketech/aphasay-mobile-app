@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AphaSay · Pronunciation review</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f6f5;color:#152f42;font:17px/1.45 system-ui;margin:0}
+main{max-width:620px;padding:24px 18px;margin:auto}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{font-weight:700;color:#12605c}h1{font-size:30px;margin:20px 0 6px}p{margin:0 0 16px}
+section{background:white;border:1px solid #c5d9d6;border-radius:22px;padding:18px;margin:16px 0}
+button,select{font:inherit;font-weight:600;color:#125753;background:white;border:1px solid #487a76;border-radius:12px;min-height:50px;padding:10px 13px;max-width:100%;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}button:focus-visible,select:focus-visible{outline:3px solid #945704;outline-offset:3px}
+.primary{background:#10645f;color:white;width:100%;font-size:21px;border:none;min-height:64px}
+#word{font-size:28px;min-height:55px;text-align:center;font-weight:700;margin:14px 0 6px}
+#reveal,#rating{width:100%}label{display:block;font-weight:600;margin:16px 0 6px}
+small{display:block;font-size:15px;color:#435961;margin-top:12px}
+progress{accent-color:#12605c;width:100%;height:10px}#message{color:#983819}
+</style>
+<main>
+<header><span>AphaSay</span><span>Offline · Review only</span></header>
+<h1>Pronunciation review</h1>
+<p>Listen first. Say what you heard, then reveal the word. Check clarity, stress and the first and last sounds.</p>
+<div class="row"><select id="locale" aria-label="Recording language"><option value="en-US">English · US</option><option value="es-419">Español · Latinoamérica</option></select><b id="count"></b></div>
+<section>
+<button id="play" class="primary">Play clip</button>
+<div id="message" role="alert"></div>
+<div id="word" aria-live="polite"></div>
+<button id="reveal" disabled>Reveal word</button>
+<label for="rating">Listening result</label>
+<select id="rating" disabled>
+<option value="">Pending</option>
+<option>Clear on first listen</option>
+<option>Clear after replay</option>
+<option>Unclear or different word</option>
+<option>Accent or stress concern</option>
+<option>Clipped or distorted</option>
+<option>Playback failed</option>
+</select>
+</section>
+<nav><button id="back">Previous</button><button id="next">Next clip</button></nav>
+<label for="total" id="summary">Review progress</label><progress id="total" max="34" value="0"></progress>
+<div class="row"><select id="role" aria-label="Reviewer role"><option>Language reviewer</option><option>Speech-language pathologist</option><option>Audio QA</option></select><button id="save">Export CSV</button></div>
+<small>Export before closing. Results stay in this tab until downloaded. No recording or upload. Ratings do not approve a clip for release.</small>
+</main>
+<script>
+const items=/*RECORDINGS*/[];
+const el=id=>document.getElementById(id);
+const audio=new Audio();
+const byLocale=()=>items.filter(row=>row.locale===el('locale').value);
+let index=0,current,playing=false,token=0;
+const controls=()=>{el('play').textContent=playing?'Stop':current.listens?'Replay clip':'Play clip'};
+function stop(){
+  token++; audio.pause(); playing=false; controls();
+}
+function progress(){
+  const n=items.filter(x=>x.rating).length;
+  el('total').value=n;
+  el('summary').textContent=n+' of '+items.length+' rated';
+}
+function render(){
+  const rows=byLocale();
+  current=rows[index];stop();
+  audio.src=current.src;
+  el('message').textContent='';
+  el('word').lang=current.locale;
+  el('word').textContent=current.shown?current.text:'—';
+  el('count').textContent=(index+1)+' / '+rows.length;
+  el('reveal').disabled=!current.listened||current.shown;
+  el('rating').disabled=!current.shown;
+  el('rating').value=current.rating||'';
+  el('back').disabled=index===0;el('next').disabled=index===rows.length-1;
+  progress();
+}
+el('play').onclick=async()=>{
+  if(playing)return stop();
+  const attempt=++token;playing=true;controls();el('message').textContent='';
+  audio.currentTime=0;
+  audio.onended=()=>{
+    if(attempt!==token || !audio.ended)return;
+    current.listened=true;current.listens=(current.listens||0)+1;
+    el('reveal').disabled=!!current.shown;stop();
+  };
+  try{await audio.play()}catch{
+    if(attempt!==token)return;
+    stop();el('message').textContent='Playback failed. Retry or mark this clip for review.';
+    current.rating='Playback failed';el('rating').value=current.rating;progress();
+  }
+};
+el('reveal').onclick=()=>{current.shown=true;render()};
+el('rating').onchange=()=>{current.rating=el('rating').value;progress()};
+el('locale').onchange=()=>{index=0;render()};
+el('next').onclick=()=>{index++;render()};
+el('back').onclick=()=>{index--;render()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+window.addEventListener('pagehide',stop);
+el('save').onclick=()=>{
+  const rows=[['exported_utc','role','locale','id','revision','sha256','expected','completed_plays','result','release_status']];
+  const now=new Date().toISOString();
+  for(const x of items)rows.push([now,el('role').value,x.locale,x.id,x.revision,x.sha256,x.text,x.listens||0,x.rating||'Pending',x.review]);
+  const quote=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
+  const csv=rows.map(row=>row.map(quote).join(',')).join('\r\n');
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+  link.download='AphaSay-review.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+render();
+</script></html>
