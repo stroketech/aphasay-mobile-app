@@ -1,0 +1,257 @@
+{
+  "yes": {
+    "text": "Yes",
+    "spoken": "Yes",
+    "sha256": "d32ce72a50f4129ec44568d148fd95ff36b60bc37da6fba81971107afbedb258"
+  },
+  "no": {
+    "text": "No",
+    "spoken": "No",
+    "sha256": "4c41dc200ee94bb304f78f20899cd92786d67b5206e0a274c09f7d4c1641bff2"
+  },
+  "help": {
+    "text": "Help me please",
+    "spoken": "Help me please",
+    "sha256": "621c55c3ebdfd1c964b1dd0efa2e4c73cbbfbb8a4fd69ed909d3e3b81408b6b3"
+  },
+  "stop": {
+    "text": "Please stop",
+    "spoken": "Please stop",
+    "sha256": "09fb558f28271ce40c1d027a964de9f4daa49d29ff27dddb2d15613f54ef3944"
+  },
+  "unsure": {
+    "text": "I am not sure",
+    "spoken": "I am not sure",
+    "sha256": "98df8810cc73a115528b94dff5fcaf117f6a8b4466754d63d4ad6bc8100a812b"
+  },
+  "bath": {
+    "text": "I need the bathroom",
+    "spoken": "I need the bathroom",
+    "sha256": "79cda211ed1f585013c487b34ab7d6467c8f7b86674ef51e0f75d784799a46d3"
+  },
+  "water": {
+    "text": "I need water",
+    "spoken": "I need water",
+    "sha256": "3da9f94d1976a2a2ff605f656947a477490a1c94afb901fa4088fad2b57e38dd"
+  },
+  "rest": {
+    "text": "I need to rest",
+    "spoken": "I need to rest",
+    "sha256": "6c71f0b714d4360fa090bf9bf9eb46f8d7db022d989c311a1908b2f17e4e370f"
+  },
+  "food": {
+    "text": "I am hungry",
+    "spoken": "I am hungry",
+    "sha256": "e2e66b0d9c02505311cc1a7fca4fee48595fbdb7dea228353fdf33fd6536bbed"
+  },
+  "wait": {
+    "text": "Please wait",
+    "spoken": "Please wait",
+    "sha256": "2a09fabf0ecb64356f2d9f307ea495fa25319dd51b0812d522e2fd3e04f6bc7f"
+  },
+  "again": {
+    "text": "Please say that again",
+    "spoken": "Please say that again",
+    "sha256": "2a1c1a1e3bdd3939d5764fd0f401e69b3f2dae1d7b67e79915e738be11411624"
+  },
+  "slow": {
+    "text": "Please speak slowly",
+    "spoken": "Please speak slowly",
+    "sha256": "1f553d6b252aa9ea23fd7a6a9af58286492d358af51876932acd378de72ad004"
+  },
+  "time": {
+    "text": "I need more time",
+    "spoken": "I need more time",
+    "sha256": "b9cf1831be87fc7d61a4e6d06c25b2fb95e44ff910842cf6cd60d1a38fe926f8"
+  },
+  "write": {
+    "text": "Please write it down",
+    "spoken": "Please write it down",
+    "sha256": "419f020b81798d4676f85cdcd4448448af7c0602e6418e580c0f51fba26800f5"
+  },
+  "meds": {
+    "text": "I need my medication",
+    "spoken": "I need my medication",
+    "sha256": "699c3b613fc3c01bdfa6d5ed92b978ba4e381e077cfd66bb11c0ffd4dde30e43"
+  },
+  "doctor": {
+    "text": "Call my doctor",
+    "spoken": "Call my doctor",
+    "sha256": "20e4123bb57402162dc03356b59a84789e4fe65a4eb2937b741228c69dffeba1"
+  },
+  "dizzy": {
+    "text": "I feel dizzy",
+    "spoken": "I feel dizzy",
+    "sha256": "b70879a8381527823bb447fc39caab3b219cc41ff0d47ce1294b2fb02e94a011"
+  },
+  "hurt": {
+    "text": "I am in pain",
+    "spoken": "I am in pain",
+    "sha256": "74cf5628572ff981d51d7c5974eb990c177c7ec4478ecbedcd5d07020225e334"
+  },
+  "here": {
+    "text": "It hurts here",
+    "spoken": "It hurts here",
+    "sha256": "e531b957fdd0df4b33c180ac551309d784cd2ada345d196d839cb84548aa6ccf"
+  },
+  "head": {
+    "text": "I have a headache",
+    "spoken": "I have a headache",
+    "sha256": "0f204f5c9fc850c697c2e2328a93df41cf84010cf11a60a6852c574c3fbcf509"
+  },
+  "back": {
+    "text": "My back hurts",
+    "spoken": "My back hurts",
+    "sha256": "7dd8d54c3f1b7f6f74553277040bd453f098549a9de4a87454ff2baf6697f5dc"
+  },
+  "arm": {
+    "text": "My arm hurts",
+    "spoken": "My arm hurts",
+    "sha256": "e022fa9c393bd728d3b2cfea95f644a4423289a734f09d33dd4d6a63ac73c7c7"
+  },
+  "leg": {
+    "text": "My leg hurts",
+    "spoken": "My leg hurts",
+    "sha256": "da30d5b154c1b6215ca8f2b33c50afc90b2b87140ccfa642db2be2eb30f89c0e"
+  },
+  "more": {
+    "text": "It hurts more",
+    "spoken": "It hurts more",
+    "sha256": "a5b2fb2a9aee68354694550bda857a3de7fd605e7f8a1b9ad6c2e1a7838b4657"
+  },
+  "less": {
+    "text": "It hurts less",
+    "spoken": "It hurts less",
+    "sha256": "3d6f2970b3ff3478c3f51bdeb98b093ca549e3d570ba14b322847d94726c064b"
+  },
+  "happy": {
+    "text": "I am happy",
+    "spoken": "I am happy",
+    "sha256": "f685e0fd96acdf0761ea2b2e1fcc5a26322499e2776a5b410b9012e899253c82"
+  },
+  "sad": {
+    "text": "I am sad",
+    "spoken": "I am sad",
+    "sha256": "854d591bef19097926a4af6d037ea871ab414949515c5ef5a7396a81cc8a48c9"
+  },
+  "angry": {
+    "text": "I am frustrated",
+    "spoken": "I am frustrated",
+    "sha256": "71de9945dc7802dcec5cb94213b441859cd87c710f269156f86fb6ea8472f230"
+  },
+  "love": {
+    "text": "I love you",
+    "spoken": "I love you",
+    "sha256": "f07481c4b1672ff382b7580537562de143be8a9d06f5b6660a95139841b39c5a"
+  },
+  "fear": {
+    "text": "I am scared",
+    "spoken": "I am scared",
+    "sha256": "52d3024e2ac4e23606d40b4c695514892199c0715931f77978bafa8238444c33"
+  },
+  "calm": {
+    "text": "I feel calm",
+    "spoken": "I feel calm",
+    "sha256": "ce5124e45b569c05c8afdbab496b3831e256e18359fb3be9f9110655a60f1d8e"
+  },
+  "family": {
+    "text": "I want my family",
+    "spoken": "I want my family",
+    "sha256": "17c1b57c7426c4371318eec2da1d53e565d2785e37a8cffe710a7be2c668f24d"
+  },
+  "friend": {
+    "text": "I want my friend",
+    "spoken": "I want my friend",
+    "sha256": "763f5593d7629716cbec88e431e6d166f419a31ce0c6920e267cce05e5c2d53b"
+  },
+  "nurse": {
+    "text": "I need a nurse",
+    "spoken": "I need a nurse",
+    "sha256": "1fa4ce7782ba01478c11e297262575ed156b7035240324d2fd80c23144041dd5"
+  },
+  "carer": {
+    "text": "I need my caregiver",
+    "spoken": "I need my caregiver",
+    "sha256": "ce787b44143a7256d6620fa7be1908129473c74fdc41ac2a5a587fcc75fc77c2"
+  },
+  "home": {
+    "text": "I want to go home",
+    "spoken": "I want to go home",
+    "sha256": "4f5cd3bf1c299064ef5e6e52e73d7006ad3d3e681726dcd7127960c6f6ce1ff2"
+  },
+  "garden": {
+    "text": "I want to go outside",
+    "spoken": "I want to go outside",
+    "sha256": "54baa8c97a51e032373e35483e2dc2c2a08c8e8f5ea19593239ca2fd53dba545"
+  },
+  "room": {
+    "text": "I want to go to my room",
+    "spoken": "I want to go to my room",
+    "sha256": "d0bd32a2795d87f0ad761f56644fd32ef9d530b59dedc5d333de38de4e4970e1"
+  },
+  "clinic": {
+    "text": "I want to go to the clinic",
+    "spoken": "I want to go to the clinic",
+    "sha256": "37e09f7a8835b39b4c34d933c78a5d4b5cd9ce78ac144ee5923a186cab0515ea"
+  },
+  "music": {
+    "text": "I want music",
+    "spoken": "I want music",
+    "sha256": "d214be75dbba6a3692553d6d503034c19383151e424643ec2cf8db02e45b44ed"
+  },
+  "tv": {
+    "text": "I want to watch TV",
+    "spoken": "I want to watch T V",
+    "sha256": "10105f6f0bb85e4b3846e3ca62cbf782ad3a7175e4d2cc44f7de6283b4273b8c"
+  },
+  "read": {
+    "text": "I want to read",
+    "spoken": "I want to read",
+    "sha256": "147836f4de0cbf85054cfbaa3c16ca80306f3e27713e13655a1f7f84f8c9bfc9"
+  },
+  "chat": {
+    "text": "I want to talk",
+    "spoken": "I want to talk",
+    "sha256": "e6e2ffa92a856ae7487a1aeb2e54164f1b134e918ded54b077b807be9097cdb1"
+  },
+  "hello": {
+    "text": "Hello",
+    "spoken": "Hello",
+    "sha256": "9b05c3edc4c5353d2d2cdf208ca5394d9b7d93e62695e37f11e5ae452e540f2d"
+  },
+  "morning": {
+    "text": "Good morning",
+    "spoken": "Good morning",
+    "sha256": "55f8c0286c0a7ffd44fb3a63ae43dfd95f6336910cb97be405add9949a638663"
+  },
+  "how": {
+    "text": "How are you?",
+    "spoken": "How are you?",
+    "sha256": "b08aa30f194960cc97f113da4cddd11737099f6ad19b08fa9bf13f6b91a3446c"
+  },
+  "thanks": {
+    "text": "Thank you",
+    "spoken": "Thank you",
+    "sha256": "eddefc69f83ad7dacf8393ea9312bfc9141a6d6791150af2106fd2559296b965"
+  },
+  "bye": {
+    "text": "Goodbye",
+    "spoken": "Goodbye",
+    "sha256": "a66eb6ea9a32d9293569f6766657d03bf4ad441051627380f2b04809755481e1"
+  },
+  "now": {
+    "text": "I need help now",
+    "spoken": "I need help now",
+    "sha256": "010cc92d447d70f5ecd2bcb75744f977d872d86f0a556035ef8208e84e7c0283"
+  },
+  "wrong": {
+    "text": "Something is wrong",
+    "spoken": "Something is wrong",
+    "sha256": "30a63d3fe2259a1de84b4b1bda2fbad0049b2ec382e67e74a334f874c499e49d"
+  },
+  "call": {
+    "text": "Call 911",
+    "spoken": "Call nine one one",
+    "sha256": "060d650402f6dc633064be26c3658756136e4712e8cd5825d2e1a32cc529bb70"
+  }
+}
