@@ -22,15 +22,6 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 // shipped by the package) instead of @expo/vector-icons' internal vendor
 // folder.
 const MCI_TTF = require("react-native-vector-icons/Fonts/MaterialCommunityIcons.ttf");
-Font.loadAsync({
-  // Family name Paper looks up.
-  MaterialCommunityIcons: MCI_TTF,
-  // Family name @expo/vector-icons looks up.
-  "material-community": MCI_TTF,
-}).catch((err) => {
-  // eslint-disable-next-line no-console
-  console.error("[fonts] MCI font registration failed:", err);
-});
 // Suppress unused-import warning for the type alias above.
 void MaterialCommunityIcons;
 import { RootNavigator } from "./src/app/RootNavigator";
@@ -39,6 +30,7 @@ import { buildAppTheme } from "./src/theme";
 import { useAppStore } from "./src/stores/useAppStore";
 import { useAuthStore } from "./src/stores/useAuthStore";
 import { seedKeysFromEnv } from "./src/services/networking/apiKeyManager";
+import { settleStartupTasks } from "./src/app/startupTasks";
 
 // react-native-paper v5 looks up icons through react-native-vector-icons by
 // default. Its font isn't auto-bundled by Expo's release build, so every
@@ -57,9 +49,15 @@ export default function App() {
   const theme = useMemo(() => buildAppTheme(comfortMode), [comfortMode]);
 
   useEffect(() => {
-    restoreSession();
-    void seedKeysFromEnv();
-  }, []);
+    void settleStartupTasks([
+      restoreSession,
+      seedKeysFromEnv,
+      () => Font.loadAsync({
+        MaterialCommunityIcons: MCI_TTF,
+        "material-community": MCI_TTF,
+      }),
+    ]);
+  }, [restoreSession]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
